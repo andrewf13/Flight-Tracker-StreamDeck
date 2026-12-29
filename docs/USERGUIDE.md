@@ -1,160 +1,147 @@
-## User Guide for Flight Tracker Stream Deck Plugin
+# User guide
 
-### Installation
+New to this? The [getting started page](https://andrewf13.github.io/Flight-Tracker-StreamDeck/) gets you flying with ready-made pages. Come back here when you want to change a key or make your own.
 
-1. Download latest version from https://github.com/nguyenquyhy/Flight-Tracker-StreamDeck/releases
-1. Double click the file `tech.flighttracker.streamdeck.streamDeckPlugin` to install
-   - If you manually created the folder `tech.flighttracker.streamdeck.sdPlugin` previously in `%appdata%\Elgato\StreamDeck\Plugins`, there will be an error saying "This custom action is already installed." although you won't see it in More Actions list. In this case you will need to manually remove that folder before trying again.
-1. Accept the prompt to install the plugin and the profiles. The profile is a special numpad, allowing you to enter COM/NAV frequency.
-1. You should now see Flight Tracker group in your list of buttons.
+- [What the colours mean](#what-the-colours-mean)
+- [The keys](#the-keys)
+- [Generic Toggle Button](#generic-toggle-button)
+- [Switches inside an add-on aircraft](#switches-inside-an-add-on-aircraft)
+- [Generic Gauge](#generic-gauge)
+- [Preset keys](#preset-keys)
+- [NAV & COM](#nav--com)
+- [Your own pictures](#your-own-pictures)
+- [When something isn't working](#when-something-isnt-working)
 
-### Usage
+## What the colours mean
 
-#### Notes
+| Colour | Meaning |
+|---|---|
+| Green | On |
+| Amber | On, and worth remembering, such as the parking brake |
+| Cyan | A number you set, such as the heading bug |
+| White | A live reading |
+| Red | Past a limit |
+| Blue bar | Opens another page |
 
-At the moment, there are 2 groups of buttons:
+## The keys
 
-| Group | Pro | Con |
-|-------|-----|-----|
-| **Generic** | Potentially work with any SimConnect variables of the correct type | Need to look up the variable's and event's name |
-| **Preset** | Specifically designed for certain variables, so setting up is just drag-and-drop and select its function<br />Has special functionality such as holding COM/NAV button to open numpad | Require development effort to add more buttons with similar functionality |
+Drag these from the **Flight Tracker** group in the Stream Deck app.
 
-We will maintain and improve both groups to facilitate the widest audience with different levels of experience in flight simming.
+| Key | Use it for |
+|---|---|
+| Generic Toggle Button | Any switch or number in the sim. The ready-made pages are mostly these. |
+| Generic Gauge | A dial, or a two-sided bar such as left and right fuel. |
+| Preset Toggle Buttons | Autopilot modes. Pick one from a list. |
+| Increase value, Decrease value | Heading, altitude, speed, pressure and course. |
+| Preset Dial Buttons | The same values on a Stream Deck + dial. |
+| NAV & COM | Radios, with a number pad. |
+| Horizon Button, Wind Button | Just what they say. |
 
-#### Buttons
+## Generic Toggle Button
 
-##### Generic Toggle Button
+![Carb heat on, parking brake on, flaps at ten degrees](images/key-toggle.png)
 
-![Sample NAV/COM buttons](sample_generic.png)
+Every field is optional. Leave out what you don't need.
 
-This is the most powerful button in the plugin. It can trigger a SimConnect event, or show a SimConnect variable or both at the same time.
+| Field | What it does | Example |
+|---|---|---|
+| Header | The label. Nine letters or fewer looks best. | `HDG` |
+| Toggle event | What happens when you press the key. | `HEADING_BUG_SET` |
+| Toggle parameter | A number, or a variable to read, sent with the event. | `PLANE HEADING DEGREES MAGNETIC` |
+| Hold event, Hold parameter | The same, when you hold the key for a second. | |
+| Feedback value | Lights the key when this is on. | `LIGHT LANDING` |
+| Display value | Shows this number. | `AUTOPILOT HEADING LOCK DIR` |
+| Unit & Decimals | Changes the unit or the number of decimals. | `psi`, `1` |
+| Icon | Automatic picks one from the event. You can choose another, or none. | |
 
-However, with great power comes great responsibility: you have to do a bit of setting up for the parameters.
+The example column makes a key that shows the heading bug and, when pressed, sets it to where you're pointing.
 
-| Parameter | Description | Example |
-|-----------|-------------|---------|
-| Title | This is the built-in title of any Stream Deck button. We hide this by default. You should consider using the next parameter instead. | *Empty* |
-| Header | This is similar to title but with a pre-defined font, size and position that looks nice on the button. | HDG |
-| Toggle event | The SimConnect event that triggers when the button is tapped on.<br />You can find a list of tested event IDs in [FlightStreamDeck.Logics/KnownEvents.cs](/FlightStreamDeck.Logics/KnownEvents.cs), but you are not limited to that list. Any valid SimConnect event ID should work. Explanation of each ID can be found in [SDK Documentation/Event IDs](https://docs.flightsimulator.com/html/Programming_Tools/Event_IDs/Event_IDs.htm). | AP_PANEL_HEADING_HOLD |
-| Toggle parameter | The parameter to pass along with the event. This can be a number or a SimConnect variable. If using a variable, the value of the variable will be passed to the event. | 1 <BR/> PLANE HEADING DEGREES MAGNETIC |
-| Hold event & parameter | Similar to Toggle event & parameter, but will trigger when you hold the button. | |
-| Feedback value | <p>The SimConnect variable that indicates if the button is *active* or not. Active state will show a green light or a green number (if `Display value` below is set) on the button.</p><p><em>Please read below this table for information on supporting variables.</em></p><p>You can also use some comparison operators such as "==", "!=", ">", "<", ">=", "<=" between a variable and a value or between 2 variables.</p> | AUTOPILOT HEADING LOCK<br />FLAPS HANDLE INDEX==2 |
-| Display value | <p>The SimConnect variable (any numeric unit) to display as a number below the header.</p><p><em>Please read below this table for information on supporting variables.</em></p>  | AUTOPILOT HEADING LOCK DIR |
+**Feedback value** can compare. `FLAPS HANDLE INDEX==2` lights the key at the second flap setting. You can use `==`, `!=`, `>`, `<`, `>=` and `<=`, with a number or another variable on the right.
 
-**Supporting Variables**
+**Finding names.** Microsoft lists every [event](https://docs.flightsimulator.com/html/Programming_Tools/Event_IDs/Event_IDs.htm) and every [variable](https://docs.flightsimulator.com/html/Programming_Tools/SimVars/Simulation_Variables.htm). Events work as listed. Variables must also be in [KnownVariables.cs](../FlightStreamDeck.Logics/KnownVariables.cs), except `L:` ones.
 
-Right now, the plugin allows only variables inside this list [FlightStreamDeck.Logics/KnownVariables.cs](/FlightStreamDeck.Logics/KnownVariables.cs). Explanation for each variable can be found in [SDK Documentation/Simulation Variables](https://docs.flightsimulator.com/html/Programming_Tools/SimVars/Simulation_Variables.htm).
+## Switches inside an add-on aircraft
 
-From Sim Update 12, you can also use L-Var in Feedback value and Display value without any restriction. L-Var must be prefixed with `L:` (e.g. `L:A32NX_OVHD_ELEC_BAT_1_PB_IS_AUTO`).
+Detailed aircraft often ignore the sim's own events and keep their switches in variables that start with `L:`. Put one in **Toggle event** or **Hold event** and the key works the switch directly.
 
----
+| Type this | The key will |
+|---|---|
+| `L:NAME` | Swap it between 0 and 1 |
+| `L:NAME=2` | Set it to 2 |
+| `L:NAME=0,1,2` | Step to the next value in the list |
+| `L:NAME!` | Press and let go: 1, then 0 a moment later |
 
-This button allows you to choose custom button images for active and inactive states. Please check out Custom images section below for more details.
+`L:` names also work in **Feedback value** and **Display value**.
 
-Example generic toggle button that displays the current value of the autopilot heading bug, and syncs the heading bug with the aircraft's current heading when pushed:
+For example, the first battery on the FlyByWire A380 is `L:A32NX_OVHD_ELEC_BAT_1_PB_IS_AUTO` in both Toggle event and Feedback value.
 
-| Parameter | Value |
-|-----------|-------|
-| Title | *Empty* |
-| Header | HDG |
-| Toggle event | HEADING_BUG_SET |
-| Toggle parameter | PLANE HEADING DEGREES MAGNETIC |
-| Feedback value | *Empty* |
-| Display value | AUTOPILOT HEADING LOCK DIR |
+[HubHop](https://hubhop.mobiflight.com) is the best place to look up names. Copy the part that starts with `L:` from inside the brackets. If the preset there uses `H:` or `B:` instead, this plugin can't reach it by itself. [MobiFlight can help](MOBIFLIGHT.md).
 
-##### Preset Toggle Button
+## Generic Gauge
 
-This button toggles some preset functions without much setting up.
+![Torque as a dial, fuel as a bar](images/key-gauge.png)
 
-![Sample NAV/COM buttons](sample_preset.png)
+**Simple** is a dial with one number. **Custom** is a coloured bar with one or two values.
 
-| Function Parameter | Display | Tap | Hold |
-|--------------------|---------|-----|------|
-| Avionics Master | Avionics Master status | Toggle Avionics Master | |
-| AP Master | AP Master status | Toggle AP Master | |
-| AP Heading | AP Heading status & value | Toggle AP Heading | Sync current heading |
-| AP Nav | AP Nav status | Toggle AP Nav | |
-| AP Altitude | AP Altitude status | Toggle AP Altitude | |
-| AP V/S | AP V/S status | Toggle AP V/S| |
-| AP Approach | AP Approach status | Toggle AP Approach | |
+| Field | What it does |
+|---|---|
+| Display value | The variable to show. |
+| Minimum, Maximum | The ends of the scale. Each can be a number or a variable. |
+| Secondary value | A smaller number under the main one. Simple only. |
+| Toggle value | An event to send when you press the key. |
+| Bottom Header, Bottom Display value | The second value. Custom only. |
+| Color Split by Percentage | The colours along the bar. `12:red,24:yellow,64:green` means the first 12% is red, the next 24% yellow and the rest green. |
+| Orientation, Thickness, Chevron Size | The look of the bar. |
+| Display absolute value | Drops the minus sign. |
 
-This button allows you to choose custom button images for active and inactive states. 
-The image should be of size 72x72 pixel (or 144x144 for higher res decks) and should be in PNG format.
+If Minimum is larger than Maximum, the bar runs backwards. That's handy for trim.
 
-##### Preset Increase/Decrease Button
+## Preset keys
 
-This button allows you to increase/decrease certain values in the sim.
+![Heading down, heading, heading up](images/key-preset.png)
 
-![Sample NAV/COM buttons](sample_incdec.png)
+**Preset Toggle Buttons** switch Avionics Master, AP Master, Heading, Nav, Altitude, Vertical Speed, FLC or Approach. Hold Heading to match the way you're pointing.
 
-| Function Parameter | Tap | Hold |
-|--------------------|-----|------|
-| AP Heading | Increase/Decrease by 1 | Increase/Decrease by 10
-| AP Altitude | Increase/Decrease by 100 | Increase/Decrease by 1000
-| AP V/S | Increase/Decrease by 100 | Increase/Decrease by 100
+**Increase value** and **Decrease value** move a setting. Hold to move faster.
 
-##### NAV & COM
+| Function | Press | Hold |
+|---|---|---|
+| Heading | 1 | 10 |
+| Altitude | 100 ft | 1,000 ft |
+| Vertical Speed | 100 ft/min | 100 ft/min |
 
-This button shows active & standby frequency, allows you to swap standby frequency and enter the frequency with a numpad.
+They also do Air Speed, Altimeter, VOR1, VOR2 and ADF.
 
-![Sample NAV/COM buttons](sample_comnav.png)
+**Preset Dial Buttons** are for the dials on a Stream Deck +. Turn to change, press or tap the strip to switch on or off, and hold to match the aircraft.
 
-Interactions:
-- Tap: Swap frequencies
-- Hold: Show numpad to enter frequency. 
-  - This switches your Stream Deck to a Numpad profile that is bundled with the plugin. If the profile is not installed yet, Stream Deck will ask you to install the profile when the plugin is installed or when you hold this button.
-  - This does not work on the Stream Deck Mini due to the limited number of buttons.
+## NAV & COM
 
-##### Generic Gauge
+![COM1, NAV1 and the transponder](images/key-radio.png)
 
-This button is very similar to Generic Toggle Button except from it does not have an active state, hence no `Feedback value` parameter is needed.
+The green number is in use and the cyan one is standby.
 
-![Sample NAV/COM buttons](sample_custom_gauge.png)
+- **Press** to swap them.
+- **Hold** to type a new frequency on a number pad. The Stream Deck app asks to install the number pad the first time.
 
-There are 2 types of generic gauge at the moment: Simple and Custom. Simple allows you to display a value in an arc gauge while Custom allows you to display up to 2 values with customizable colors.
+**Tap/Hold functions** turns these around. **Dependencies** blanks the key until the battery or avionics are on. The number pad needs at least 15 keys, or a Stream Deck +.
 
-###### Common Parameters
+## Your own pictures
 
-- `Minimum` and `Maximum` indicate the range of the `Display value`. You can input a number or a SimConnect variable in those fields.
+Toggle, preset and radio keys can use your own pictures. Use a PNG of 144 x 144 pixels.
 
-###### Notes for Simple Gauge
+- **Embed** stores the picture in the profile, so it works on another PC.
+- **Link** stores only the path. The profile stays small, and edits to the picture show up straight away.
 
-- `Sub value` shows a small number below the main display value.  In my example for Indicated Altitude, the inches of MG displayed by adding `KOHLSMAN_SETTING_HG` to this setting.
+## When something isn't working
 
-###### Notes for Custom Gauge
+**No key does anything.** Check you're sitting in the aircraft, not in the menus. Then restart the Stream Deck app.
 
-- Having a `Minimum` greater than the `Maximum value` will flip the way the value resolves on the graph (see two trim gauges above).
-- Setting `Display absolute value` to 'Yes' will display the value without a negative sign (e.g. right column trim gauges).
-- The gauge may be cusom color coded, and knows basic colors from [System.Drawing.Colors](https://docs.microsoft.com/en-us/dotnet/api/system.drawing.color?view=net-5.0#properties).
-  - The default custom gauge that displays is color coded like the fuel gauge and has all the properties in it for a generic 2 tank aircraft.
-- `Chevron Size` and `Thickness` allows you to further customize the display.
-- If you do not input `Header` or `Bottom Header`, the respective value and chevron won't show up.  If you want a blank chevron, simply put a blank space in header fields.
+**One key does nothing.** The aircraft may use its own switch instead of the sim's. Look for an `L:` name, as above.
 
-#### Custom Images
+**Keys stop after you change their settings.** Restart the Stream Deck app.
 
-Custom active/inactive images should be of size 72x72 pixel (or 144x144 for Stream Deck XL) and should be in PNG format.
-There are 2 ways to use custom images in the plugins.
+**"Connected to Flight Simulator" keeps flashing in the sim.** Close the Stream Deck app, wait a few seconds and open it again.
 
-| Embed | Link |
-|-------|------|
-| The whole image is stored in the profile. | The path to the image is stored in the profile. |
-| Profile export with custom images works on any PCs. | The importing PCs need to have the custom images in the same folder. |
-| Needs to have the original image or to change back to Link mode to edit | Is easier to edit the image and immediately see the change |
-| Profile is heavier and might reach some limitation of Stream Deck. | Profile is very light. |
+**Everything is slow to react.** Plug the Stream Deck straight into the PC, not into a hub.
 
-The plugin also allows you to switch between the 2 modes by clicking on the other mode and click OK on the prompt.
-
-### MobiFlight WASM Module Integration
-
-[MobiFlight](https://www.mobiflight.com/en/download.html) has put some awesome work together to allow MSFS users to have access to some events that we haven't gotten in the SDK yet!  One of the most requested things yet has been GPS/G1000/ETC integration with the streamdeck plugin, but the SDK has been lagging behind.
-
-As this section is a bit more advanced, I have split the instruction into a separate guide [here](MOBIFLIGHT.md).
-
-Go show MobiFlight some love over in their [forum post](https://forums.flightsimulator.com/t/simconnect-and-gps-event-ids/308990/16). Tell them the folks from Flight-Tracker-StreamDeck <3 their work!
-
-### Known Issues
-
-- If you spam the same buttons too quickly, SimConnect will get error and stop responding to any further command. The plugin will try to automatically reconnect. 
-  - However, if you see the message "Connected to Flight Simulator" flashing constantly in the sim, the plugin might be in a infinitely retry loop. In this case, close Stream Deck software on your PC (which will kill the plugin), wait a couple of seconds for all the SimConnect connections to close, and re-open Stream Deck.
-- When you setup new generic buttons or COM/NAV button, the registration between the plugin and SimConnect might get messed up and the plugin stops receiving data. In this case, you'll need to restart Stream Deck software.
-- If your gauge looks delayed or the dial feels laggy (take a few seconds to register the change), you have most likely plugged the Stream Deck into a USB 2.0 port or some slow speed hub. Make sure the connection between the Stream Deck and the PC is USB 3.0 or higher.
+**"This custom action is already installed", but it isn't in the list.** Close the Stream Deck app, delete `tech.flighttracker.streamdeck.sdPlugin` from `%appdata%\Elgato\StreamDeck\Plugins`, and install again.

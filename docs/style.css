@@ -1,0 +1,60 @@
+@font-face{font-family:B612;src:url(fonts/B612-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:B612;src:url(fonts/B612-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--sky:#C9DCE8;--ink:#10161D;--soft:#33485A;--line:#9FB8C8;--paper:#DDEAF2;--deck:#17191C;--link:#0B4A8F}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:400 17px/1.55 B612,Verdana,sans-serif}
+a{color:var(--link)}
+:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+header,main,footer{max-width:1160px;margin:0 auto;padding:0 20px}
+header{display:flex;flex-wrap:wrap;gap:4px 28px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.name{margin:0;font-weight:700}
+nav{display:flex;gap:4px 20px;flex-wrap:wrap}
+nav a{color:var(--ink);padding:8px 0}
+h1{font-size:clamp(34px,5.4vw,56px);line-height:1.08;letter-spacing:-.02em;margin:0 0 18px;text-wrap:balance}
+h2{font-size:27px;line-height:1.2;margin:0 0 14px}
+h3{font-size:19px;margin:0 0 6px}
+p{margin:0 0 14px;max-width:62ch}
+section{padding:44px 0;border-top:1px solid var(--line)}
+.top{border:0;padding-top:24px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:44px;align-items:start}
+.deck{background:var(--deck);border-radius:26px;padding:4.5%}
+#keys{display:grid;grid-template-columns:repeat(5,1fr);gap:3.2%;row-gap:0;aspect-ratio:5/2.97;align-content:space-between}
+#keys>*{display:block;width:100%;aspect-ratio:1;padding:0;border:0;border-radius:15%;background:#000;overflow:hidden}
+#keys img{display:block;width:100%;height:100%}
+#keys button{cursor:pointer}
+#keys button:hover{filter:brightness(1.25)}
+#keys button:active{transform:scale(.95)}
+#keys button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#where{margin:14px 0 0;color:var(--soft);min-height:1.55em}
+label{display:block;font-weight:700;margin:22px 0 6px}
+input{width:100%;font:inherit;color:inherit;background:#fff;border:2px solid var(--ink);border-radius:10px;padding:11px 14px}
+#list{list-style:none;margin:10px 0 0;padding:0;max-height:252px;overflow:auto;background:var(--paper);border-radius:10px}
+#list button{display:flex;justify-content:space-between;gap:12px;width:100%;font:inherit;font-size:16px;color:inherit;text-align:left;background:none;border:0;border-bottom:1px solid var(--sky);padding:10px 14px;cursor:pointer}
+#list button:hover{background:#fff}
+#list button:focus-visible{outline-offset:-3px}
+#list [aria-current=true]{background:var(--ink);color:#fff}
+#list small{font-size:13px;opacity:.8;white-space:nowrap;padding-top:2px}
+ol{list-style:none;counter-reset:n;margin:26px 0 20px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+ol li{counter-increment:n;display:flex;flex-direction:column;align-items:flex-start}
+ol h3::before{content:counter(n) ". "}
+.button{display:inline-block;margin-top:auto;background:var(--ink);color:#fff;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:10px}
+.button:hover{background:#26323E}
+.note{color:var(--soft)}
+dl{margin:20px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 32px}
+dl div{display:flex;gap:14px;align-items:center}
+dt{flex:none;width:104px;padding:14px 0 16px;text-align:center;font-weight:700;font-size:15px;color:var(--c);background:linear-gradient(#1E2731,#10161D);border-radius:12px;box-shadow:inset 0 -7px 0 -3px var(--c)}
+dd{margin:0}
+.plain{padding-left:20px;margin:0;max-width:66ch}
+.plain li{margin-bottom:10px}
+details{border-bottom:1px solid var(--line);max-width:760px}
+summary{cursor:pointer;font-weight:700;padding:13px 0}
+footer{padding-top:26px;padding-bottom:44px;border-top:1px solid var(--line);color:var(--soft);font-size:15px}
+@media(max-width:860px){
+  .top{grid-template-columns:minmax(0,1fr);gap:26px}
+  .say{display:contents}
+  .say h1{order:1;margin:0}.say h1+p{order:2;margin:0}.show{order:3}.say label{order:4;margin:0 0 -18px}.say input{order:5}.say ul{order:6;margin:-14px 0 0}.say #none{order:7}
+  ol,dl{grid-template-columns:minmax(0,1fr);gap:24px}
+  .button{margin-top:4px}
+  .deck{border-radius:20px;margin:0 -8px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#keys button:active{transform:none}}

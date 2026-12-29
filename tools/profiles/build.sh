@@ -6,3 +6,4 @@ rm -rf out && mkdir out
 python3 build.py describe out/pages.json
 dotnet run -c Release --project ../preview/Preview.csproj -- out/pages.json out
 python3 build.py pack out/tiles ../../docs/profiles
+python3 site.py out/pages ../../docs

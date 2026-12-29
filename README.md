@@ -1,21 +1,62 @@
-## Flight Tracker Stream Deck Plugin
+# Flight Tracker for Stream Deck
 
-This is a plugin for Elgato Stream Deck to interface with flight simulators via SimConnect.
+Fly Microsoft Flight Simulator from an Elgato Stream Deck. Keys show what the aircraft is doing: they light up when a switch is on, and the dials move as you fly.
 
-The current code target x64 and the latest SimConnect from Microsoft Flight Simulator. 
-However, if you compile for x86 and reference SimConnect SDK from FSX, this plugin should also work with FSX and P3D.
+![The C152 page: lights, radios, flaps, carb heat, fuel and rpm](docs/images/c152.png)
 
-### For Users
+**New here? Start with the [getting started page](https://andrewf13.github.io/Flight-Tracker-StreamDeck/).** Pick your aircraft and it gives you the two files you need.
 
-If you just want to use the plugin with your Stream Deck, take a look at [User Guide](docs/USERGUIDE.md).
+This is a fork of [nguyenquyhy/Flight-Tracker-StreamDeck](https://github.com/nguyenquyhy/Flight-Tracker-StreamDeck). The original did the hard part. This version adds:
 
-### For Developers
+- **Ready-made pages for 128 aircraft.** Everything in MSFS 2024 up to the Aviator edition, plus the iniBuilds A350 and FlyByWire A380.
+- **New keys.** 78 icons, chosen to be read at a glance.
+- **Less work for your PC.** It only redraws a key when its picture changes.
+- **Switches inside add-on aircraft**, without MobiFlight. See [the guide](docs/USERGUIDE.md#switches-inside-an-add-on-aircraft).
 
-#### Manual Installation
+| | |
+|---|---|
+| ![TBM 930](docs/images/tbm.png) | ![TBM 930 autopilot](docs/images/autopilot.png) |
+| ![Radios](docs/images/radios.png) | ![A350 autopilot](docs/images/a350-autopilot.png) |
 
-Copy the output to `%appdata%\Elgato\StreamDeck\Plugins\tech.flighttracker.streamdeck.sdPlugin` and restart Stream Deck software. You can find a deploy.bat file that does the same thing.
+## Install
 
-### TODO
+You need Windows 10 or 11, the Stream Deck app 6.1 or later, and MSFS.
 
-- [ ] Data list for generic button
-- [ ] Sample profile
+1. Download the [plugin](https://github.com/andrewf13/Flight-Tracker-StreamDeck/releases/latest/download/tech.flighttracker.streamdeck.streamDeckPlugin) and double-click it.
+2. Download your aircraft from [docs/profiles](docs/profiles) and double-click that too.
+3. Start the sim. The keys wake up once you're in the aircraft.
+
+The aircraft pages are laid out for the 15-key Stream Deck. The plugin itself runs on the other models, where you place the keys yourself.
+
+If you already use the original plugin, this one takes its place and your own keys keep their settings. Back up your profiles first anyway, in the Stream Deck app's settings.
+
+## What's been tested
+
+The plugin is built and started on Windows for every change. The aircraft pages have been checked against Microsoft's lists of controls, but most haven't been flown yet. If a key does nothing or shows the wrong thing, [open an issue](https://github.com/andrewf13/Flight-Tracker-StreamDeck/issues) with the aircraft and the key.
+
+## Make your own keys
+
+The [user guide](docs/USERGUIDE.md) covers each kind of key and every setting.
+
+## Build it
+
+You need the .NET 9 SDK on Windows.
+
+```
+git clone --recursive https://github.com/andrewf13/Flight-Tracker-StreamDeck
+cd Flight-Tracker-StreamDeck
+dotnet test FlightStreamDeck.LogicsTests
+deploy.bat
+```
+
+`deploy.bat` closes the Stream Deck app, builds the plugin, puts it in place and starts the app again.
+
+- `tools/profiles` writes the aircraft pages. Adding an aircraft is usually one line. [How it works](tools/profiles/README.md).
+- `tools/bench` runs the plugin against a pretend simulator and measures it.
+- To publish, push a tag such as `v0.57`. GitHub builds the plugin and makes a release.
+
+## Licence and thanks
+
+GPL v3, the same as the original by Hy, Pieter and rmroc451. Most icons are [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0). The typeface is [B612](https://b612-font.com/), made for cockpit screens (Open Font License).
+
+Not connected with Elgato, Microsoft or any aircraft maker. For the simulator only.

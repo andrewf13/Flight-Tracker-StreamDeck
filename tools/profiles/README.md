@@ -18,3 +18,5 @@ It needs Python 3 and the .NET 9 SDK. It draws every page to `tools/profiles/out
 Gauges never have limits typed in. They ask the sim for the aircraft's fuel capacity and rated rpm. The C152 and TBM 930 are the exception, because their limits are known.
 
 `python3 build.py check <presets.json>` lists any event or variable that neither the plugin nor a HubHop preset export has heard of.
+
+`site.py` writes the keys and page list for the getting started page (`docs/keys` and `docs/aircraft.js`). `build.sh` runs it for you. It needs Pillow (`pip install pillow`).
