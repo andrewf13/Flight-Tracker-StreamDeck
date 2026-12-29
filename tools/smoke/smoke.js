@@ -10,6 +10,8 @@ const keys = {
   radio: [P + 'generic.navcom', { Type: 'COM1' }],
   horizon: [P + 'artificial.horizon', {}],
   wind: [P + 'wind.direction', {}],
+  runway: [P + 'runway', { Type: 'Part3' }],
+  distance: [P + 'runway', { Type: 'Distance' }],
   seven: [P + 'number.7', {}],
 };
 const got = {}, device = 'dev1';

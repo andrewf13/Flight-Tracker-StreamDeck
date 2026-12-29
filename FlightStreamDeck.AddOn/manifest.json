@@ -29,6 +29,20 @@
       "UUID": "tech.flighttracker.streamdeck.generic.gauge"
     },
     {
+      "Icon": "Images/runwayIcon",
+      "Name": "Runway",
+      "States": [
+        {
+          "Image": "Images/button",
+          "ShowTitle": false
+        }
+      ],
+      "SupportedInMultiActions": false,
+      "PropertyInspectorPath": "PropertyInspector/Runway.html",
+      "Tooltip": "The runway ahead of you, drawn across five keys, or one reading such as the distance to go",
+      "UUID": "tech.flighttracker.streamdeck.runway"
+    },
+    {
       "Icon": "Images/horizonIcon",
       "Name": "Horizon Button",
       "States": [

@@ -23,6 +23,7 @@ public interface IImageLogic
     public string GetGenericGaugeImage(string text, double value, double min, double max, int? fontSize, string valueFormat, string? subValueText = null);
     public string GetCustomGaugeImage(string textTop, string textBottom, double valueTop, double valueBottom, double min, double max, string valueFormat, bool horizontal, string[] chartSplits, int chartWidth, float chevronSize, bool absoluteValueText, bool hideHeaderTop, bool hideHeaderBottom);
     public string GetWindImage(double windDirectionInDegrees, double windVelocity, double headingInDegrees, bool relative);
+    string GetRunwayImage(Runways.RunwayView view, string? type, int column);
 }
 
 /// <summary>
@@ -31,7 +32,7 @@ public interface IImageLogic
 /// Colours follow glass cockpit habits: green is active, cyan is a selected value, white is a
 /// reading, amber is caution and red is a limit.
 /// </summary>
-public class ImageLogic : IImageLogic
+public partial class ImageLogic : IImageLogic
 {
     private const int SIZE = 144;
     private const float HALF = SIZE / 2f;

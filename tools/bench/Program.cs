@@ -19,6 +19,7 @@ services.AddSingleton<IImageLogic, ImageLogic>();
 services.AddTransient<IEvaluator, ComparisonEvaluator>();
 services.AddSingleton<SimEventManager>();
 services.AddSingleton<SimVarManager>();
+services.AddSingleton<FlightStreamDeck.Logics.Runways.RunwayTracker>();
 services.AddTransient<IEventRegistrar>(s => s.GetRequiredService<SimEventManager>());
 services.AddTransient<IEventDispatcher>(s => s.GetRequiredService<SimEventManager>());
 services.AddPresetLogics();

@@ -11,8 +11,19 @@ READ = {
     'G': T('G', disp='G FORCE', prec=1, icon='weight', demo='1.0')}
 
 
-def flight(back): return [
-    BACK(back), HORIZON, READ['IAS'], READ['ALT'], READ['VS'], READ['HDG'], READ['GS'], WIND, READ['OAT'], READ['G'],
+FLAPS_KEY = T('FLAPS', 'FLAPS_INCR', disp='TRAILING EDGE FLAPS LEFT ANGLE', prec=0, icon='flaps', demo='20', holdev='FLAPS_DECR')
+LANDING = L('LANDING', 'LANDING_LIGHTS_TOGGLE', 'LIGHT LANDING', True)
+GEAR = T('GEAR', 'GEAR_TOGGLE', 'GEAR HANDLE POSITION', on=True)
+
+
+def runway(back, first=GEAR):
+    """The runway ahead across the middle row, its numbers above and what you touch on final below."""
+    return [BACK(back), *map(RWY, ('Runway', 'Distance', 'Height', 'Time', 'Part1', 'Part2', 'Part3', 'Part4', 'Part5')),
+            first, FLAPS_KEY, LANDING, RWY('Wind'), RAD('COM1', '118.700', '126.250')]
+
+
+def flight(back, i=''): return [
+    BACK(back), HORIZON, READ['IAS'], READ['ALT'], READ['VS'], READ['HDG'], READ['GS'], WIND, READ['OAT'], F('RUNWAY', 'landing', i + '_runway') if i else READ['G'],
     T('RATE', 'SIM_RATE_DECR'), T('RATE', disp='SIMULATION RATE', prec=0, demo='1'), T('RATE', 'SIM_RATE_INCR'),
     T('PAUSE', 'PAUSE_TOGGLE'), T('ZULU', disp='ZULU TIME', prec=1, demo='21:47Z')]
 
@@ -101,7 +112,7 @@ def a350(i, back):
         i + '_systems': ('A350 Systems', [BACK('A350'), F('FLIGHT', 'speed', i + '_flight'), F('GROUND', 'pushback', i + '_ground'), T('WARN', ini('MASTER_WARNING_COMMAND'), 'L:INI_MASTER_WARNING_CAPT_TOP', icon='warning'), T('CAUTION', ini('MASTER_CAUTION_COMMAND'), 'L:INI_MASTER_CAUTION_CAPT_TOP', icon='caution'),
             *[s(f'IRS {n}', f'INI_IRS{n}_STATE', 'gps', '0,1', on=True) for n in (1, 2, 3)], T('TO CFG', 'L:PUSH_ECAM_TOCONFIG=1', icon='settings'), s('BRK FAN', 'INI_BRAKE_FAN_ON', 'brake'),
             s('ICE 1', 'INI_ENG_ANTI_ICE1_STATE', 'deice'), s('ICE 2', 'INI_ENG_ANTI_ICE2_STATE', 'deice'), s('WING ICE', 'INI_WING_ANTI_ICE1_STATE', 'deice'), s('PROBE', 'INI_PROBE_WINDOW_HEAT1_STATE', 'pitot'), s('PACK 1+2', 'INI_AIR_PACK1_BUTTON', 'wind', on=True)][:14] + [s('HUD', 'INI_HUD_LEFT_STATE', 'panel')]),
-        i + '_flight': ('A350 Flight', flight('SYSTEMS')), i + '_ground': ('A350 Ground', ground('SYSTEMS'))}
+        i + '_flight': ('A350 Flight', flight('SYSTEMS', i)), i + '_runway': ('A350 Runway', runway('FLIGHT')), i + '_ground': ('A350 Ground', ground('SYSTEMS'))}
 
 
 # ---- FlyByWire A380X ---------------------------------------------------------------------------------------------------
@@ -132,7 +143,7 @@ def a380(i, back):
         i + '_ecam': ('A380 ECAM', [BACK('SYSTEMS'), *[T(h, f'L:A32NX_BTN_{n}!', icon=c) for h, n, c in (('TO CFG', 'TOCONFIG', 'settings'), ('C/L', 'CL', 'panel'), ('UP', 'UP', 'trimup'), ('CLR', 'CLR', 'off'),
             ('RCL', 'RCL', 'back'), ('ABN', 'ABNPROC', 'warning'), ('CHECK', 'CHECK_LH', 'level'), ('DOWN', 'DOWN', 'trimdown'), ('MORE', 'MORE', 'plus'))],
             *[T(h, f'L:A32NX_ECAM_SD_CURRENT_PAGE_INDEX=-1,{n}', f'L:A32NX_ECAM_SD_CURRENT_PAGE_INDEX=={n}', icon=c) for h, n, c in (('ENG', 0, 'engine'), ('FUEL', 4, 'fuel'), ('HYD', 5, 'oil'), ('DOOR', 9, 'door'), ('WHEEL', 11, 'gear'))]]),
-        i + '_flight': ('A380 Flight', flight('SYSTEMS')), i + '_ground': ('A380 Ground', ground('SYSTEMS'))}
+        i + '_flight': ('A380 Flight', flight('SYSTEMS', i)), i + '_runway': ('A380 Runway', runway('FLIGHT')), i + '_ground': ('A380 Ground', ground('SYSTEMS'))}
 
 
 # ---- ATR 42 and 72 -----------------------------------------------------------------------------------------------------
@@ -303,7 +314,8 @@ def aircraft(a, back='', own=False):
     pages[i + '_systems'] = (name + ' Systems', atr_systems(label, i) if has('atr') else systems(label, i, kind, n, f))
     if has('ice'): pages[i + '_ice'] = (name + ' Ice', ice('SYSTEMS', kind, n, f))
     if has('ground') or has('atr'): pages[i + '_ground'] = (name + ' Ground', ground('SYSTEMS'))
-    pages[i + '_flight'] = (name + ' Flight', flight(label if not back else 'SYSTEMS'))
+    pages[i + '_flight'] = (name + ' Flight', flight(label if not back else 'SYSTEMS', i))
+    pages[i + '_runway'] = (name + ' Runway', runway('FLIGHT', row2[3]))
     if not back:
         if has('atr'): pages[i + '_systems'][1][1] = READ['OAT']
         else: pages[i + '_systems'][1].pop(1)

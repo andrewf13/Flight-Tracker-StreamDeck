@@ -21,7 +21,7 @@ def pages_for(a, back=''):
 def profiles():
     by = {a['id']: a for a in ALL}
     mine = ['c152', 'tbm', 'a350', 'a380']
-    out = {'home': ('Flight', favourites.home([F(by[i]['label'], i if i in ('c152', 'tbm') else 'engine', i) for i in mine])), 'radios': ('Radios', pages.radios('FLIGHT'))}
+    out = {'home': ('Flight', favourites.home([F(by[i]['label'], i if i in ('c152', 'tbm') else 'engine', i) for i in mine])), 'radios': ('Radios', pages.radios('FLIGHT')), 'runway': ('Runway', pages.runway('FLIGHT'))}
     for i in mine: out |= pages_for(by[i], 'FLIGHT')
     yield 'Flight', out
     for a in ALL: yield a['name'], pages_for(a)

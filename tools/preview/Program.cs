@@ -17,6 +17,11 @@ if(args.Length==0){
 Image<Rgba32> Img(string s)=>(Image<Rgba32>)Dec(s).CloneAs<Rgba32>();
 Image<Rgba32> Tile(string label,string icon,bool folder){ var im=Img(L.GetImage(label,false,icon:icon,hasState:folder));
  if(folder) im.Mutate(c=>c.ProcessPixelRowsAsVector4((row,p)=>{ if(p.Y<120||p.Y>131) return; for(int x=44;x<100;x++){ var v=row[x]; if(v.Z>0.17f&&v.X>0.12f) row[x]=new System.Numerics.Vector4(.36f,.62f,1f,1f);} })); return im; }
+FlightStreamDeck.Logics.Runways.RunwayMap? perth=null;
+FlightStreamDeck.Logics.Runways.RunwayView Final(double miles,double right,double height,double turn=-4,bool ground=false,double gs=95){ // on the way in to runway 21 at Perth
+ perth??=FlightStreamDeck.Logics.Runways.RunwayMap.Load(); var tr=new FlightStreamDeck.Logics.Runways.RunwayTracker(()=>perth); var end=perth.Near(-31.94,115.96).First(o=>o.Airport=="YPPH"&&o.Name=="21");
+ var (s,c)=Math.SinCos(end.Heading*Math.PI/180); var al=end.Displaced-miles*6076.12; var (n,e)=(al*c-right*s,al*s+right*c);
+ tr.Update(new AircraftStatus{Latitude=end.Latitude+n/60/6076.12,Longitude=end.Longitude+e/60/6076.12/Math.Cos(end.Latitude*Math.PI/180),TrueHeading=end.Heading+turn,Altitude=height+(end.Elevation??0),AltitudeAboveGround=height,IsOnGround=ground,GroundSpeed=gs,WindDirection=240,WindVelocity=14}); return tr.View; }
 double Max(JsonElement k,JsonElement s)=>k.TryGetProperty("demo_max",out var m)?m.GetDouble():double.Parse(S(s,"MaxValue"));
 string S(JsonElement e,string n)=>e.TryGetProperty(n,out var v)?v.ToString():"";
 string Icon(string t)=>t switch{"ApMaster"=>"ap","Heading"=>"heading","Nav"=>"nav","Altitude"=>"altitude","VerticalSpeed"=>"vs","FLC"=>"flc","Approach"=>"approach",_=>""};
@@ -37,7 +42,7 @@ if(args.Length==2){ // <pages.json> <out dir>
      "radio"=>Img(L.GetNavComImage(S(s,"Type"),true,d[0].GetString()!,d[1].GetString()!,S(s,"Type")=="XPDR")),
      "gauge"=>Img(L.GetGenericGaugeImage(S(s,"Header"),d.GetDouble(),double.Parse(S(s,"MinValue")),Max(k,s),null,"F"+S(s,"ValuePrecision"))),
      "tanks"=>Img(L.GetCustomGaugeImage("L","R",D(0),D(1),0,Max(k,s),"F"+S(s,"ValuePrecision"),true,S(s,"ChartSplitValue").Split(','),13,3,false,false,false)),
-     "horizon"=>Img(L.GetHorizonImage(D(0),D(1))),"wind"=>Img(L.GetWindImage(D(0),D(1),0,false)),_=>throw new Exception(kind)};
+     "horizon"=>Img(L.GetHorizonImage(D(0),D(1))),"wind"=>Img(L.GetWindImage(D(0),D(1),0,false)),"runway"=>Img(L.GetRunwayImage(Final(D(0),D(1),D(2)),S(s,"Type"),0)),_=>throw new Exception(kind)};
     if(S(k,"tile")!="") im.SaveAsPng($"{outd}/tiles/{S(k,"tile")}.png"); }
    o.Mutate(c=>c.DrawImage(im,new Point(32+i%5*160,32+i/5*160),1)); }
   o.SaveAsPng($"{outd}/pages/{pg.Name}.png"); }
@@ -48,3 +53,7 @@ if(args.Length==3){ // assets <images dir> : the static pictures the plugin ship
  Two("key_enter",Img(L.GetImage("",true,hasState:false))); Two("key_transfer",Img(L.GetImage("",false,hasState:false)));
  var red=Img(L.GetImage("",true,icon:"brake",hasState:false)); red.Mutate(c=>c.ProcessPixelRowsAsVector4(r=>{for(int x=0;x<r.Length;x++){var v=r[x]; r[x]=new(v.X,v.Y*.35f,v.Z*1.2f,v.W);}})); Two("key_cancel",red);
 }
+if(args.Length==1&&args[0]=="runway"){ // every stage of a landing
+ var all=new List<string>(); void Stage(double miles,double right,double height,double turn,bool ground,double gs){ var v=Final(miles,right,height,turn,ground,gs);
+  foreach(var t in new[]{"Runway","Distance","Height","Time","Wind"}) all.Add(L.GetRunwayImage(v,t,0)); for(int i=0;i<5;i++) all.Add(L.GetRunwayImage(v,"",i)); }
+ Stage(8,2200,2600,-20,false,110); Stage(3.4,0,1140,-4,false,95); Stage(.4,-40,90,-3,false,85); Stage(-.7,10,0,0,true,60); Stage(-1.6,0,0,0,true,15); Stage(5,0,1500,180,false,100); Sheet("runway.png",10,all); }

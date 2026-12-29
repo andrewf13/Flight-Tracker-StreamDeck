@@ -12,6 +12,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Assets\*.ttf" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="Assets\icons.json" LogicalName="icons.json" />
+    <EmbeddedResource Include="Assets\runways.bin" LogicalName="runways.bin" />
   </ItemGroup>
 
   <ItemGroup>

@@ -2,7 +2,7 @@
 
 Fly Microsoft Flight Simulator from an Elgato Stream Deck. Keys show what the aircraft is doing: they light up when a switch is on, and the dials move as you fly.
 
-![The C152 page: lights, radios, flaps, carb heat, fuel and rpm](docs/images/c152.png)
+![The C152 page: lights, radios, flaps, carb heat, fuel and the runway page](docs/images/c152.png)
 
 **New here? Start with the [getting started page](https://andrewf13.github.io/Flight-Tracker-StreamDeck/).** Pick your aircraft and it gives you the two files you need.
 
@@ -10,6 +10,7 @@ This is a fork of [nguyenquyhy/Flight-Tracker-StreamDeck](https://github.com/ngu
 
 - **Ready-made pages for 128 aircraft.** Everything in MSFS 2024 up to the Aviator edition, plus the iniBuilds A350 and FlyByWire A380.
 - **New keys.** 78 icons, chosen to be read at a glance.
+- **The runway across the middle row.** See how far out you are, whether you're lined up and how much runway is left.
 - **Less work for your PC.** It only redraws a key when its picture changes.
 - **Switches inside add-on aircraft**, without MobiFlight. See [the guide](docs/USERGUIDE.md#switches-inside-an-add-on-aircraft).
 
@@ -52,11 +53,12 @@ deploy.bat
 `deploy.bat` closes the Stream Deck app, builds the plugin, puts it in place and starts the app again.
 
 - `tools/profiles` writes the aircraft pages. Adding an aircraft is usually one line. [How it works](tools/profiles/README.md).
+- `tools/runways` packs the runway list from OurAirports.
 - `tools/bench` runs the plugin against a pretend simulator and measures it.
 - To publish, push a tag such as `v0.57`. GitHub builds the plugin and makes a release.
 
 ## Licence and thanks
 
-GPL v3, the same as the original by Hy, Pieter and rmroc451. Most icons are [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0). The typeface is [B612](https://b612-font.com/), made for cockpit screens (Open Font License).
+GPL v3, the same as the original by Hy, Pieter and rmroc451. Most icons are [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0). The typeface is [B612](https://b612-font.com/), made for cockpit screens (Open Font License). Runway positions are from [OurAirports](https://ourairports.com/data/) (public domain).
 
 Not connected with Elgato, Microsoft or any aircraft maker. For the simulator only.

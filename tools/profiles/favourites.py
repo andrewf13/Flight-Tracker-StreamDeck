@@ -14,7 +14,7 @@ def c152(i='c152', label='C152', back='', ap=True):
     pages = {
         i: (label, [top, F('AUTOPILOT', 'ap', i + '_ap') if ap else HORIZON, F('LIGHTS', 'light', i + '_lights'), F('RADIOS', 'radio', i + '_radios'), F('ENGINE', 'engine', i + '_engine'),
             *FLAPS, T('CARB', 'ANTI_ICE_TOGGLE_ENG1', 'GENERAL ENG ANTI ICE POSITION:1', icon='carbheat', on=True), PARK,
-            G('RPM', 'GENERAL ENG RPM:1', 0, 2550, demo=2310), FUEL(13, '12:red,24:yellow,64:green', 1, 11.2, 9.4), *TRIM, SYS(i)]),
+            F('RUNWAY', 'landing', i + '_runway'), FUEL(13, '12:red,24:yellow,64:green', 1, 11.2, 9.4), *TRIM, SYS(i)]),
         i + '_lights': (label + ' Lights', [BACK(label), L('BEACON', 'TOGGLE_BEACON_LIGHTS', 'LIGHT BEACON', True), L('NAV', 'TOGGLE_NAV_LIGHTS', 'LIGHT NAV', True), L('STROBE', 'STROBES_TOGGLE', 'LIGHT STROBE'), PITOT,
             L('TAXI', 'TOGGLE_TAXI_LIGHTS', 'LIGHT TAXI', True), L('LANDING', 'LANDING_LIGHTS_TOGGLE', 'LIGHT LANDING'), L('PANEL', 'PANEL_LIGHTS_TOGGLE', 'LIGHT PANEL'), L('CABIN', 'TOGGLE_CABIN_LIGHTS', 'LIGHT CABIN')]),
         i + '_radios': (label + ' Radios', radios(label)),
@@ -27,6 +27,7 @@ def c152(i='c152', label='C152', back='', ap=True):
         i + '_systems': (label + ' Systems', [BACK(label), T('FUEL ON', 'TOGGLE_FUEL_VALVE_ENG1', 'GENERAL ENG FUEL VALVE:1', icon='fuel', on=True), T('PRIMER', 'TOGGLE_PRIMER', icon='fuelpump'), GYRO, ALT_STATIC,
             PITOT, T('GPH', disp='ENG FUEL FLOW GPH:1', prec=1, icon='fuel', demo='5.6'), T('DME', disp='NAV DME:1', prec=1, icon='nav', demo='12.4'), T('DENS ALT', disp='DENSITY ALTITUDE', prec=0, icon='altitude', demo='3150'), READ['OAT'],
             T('TRIM', disp='ELEVATOR TRIM PCT', prec=0, icon='trim', demo='4'), READ['G'], T('STALL', fb='STALL WARNING', icon='warning'), DOOR, REFUEL])}
+    pages[i + '_runway'] = (label + ' Runway', runway(label, pages[i][1][8]))
     if ap: pages[i + '_ap'] = (label + ' Autopilot', autopilot(label))
     if not back: pages[i + '_flight'] = (label + ' Flight', flight(label))
     return pages
@@ -41,7 +42,7 @@ def tbm(back=''):
     pages = {
         'tbm': ('TBM 930', [top, F('AUTOPILOT', 'ap', 'tbm_ap'), F('LIGHTS', 'light', 'tbm_lights'), F('RADIOS', 'radio', 'tbm_radios'), F('ENGINE', 'propeller', 'tbm_engine'),
             *FLAPS, T('GEAR', 'GEAR_TOGGLE', 'GEAR HANDLE POSITION'), F('ICE', 'deice', 'tbm_ice'),
-            trq, fuel, T('YD', 'YAW_DAMPER_TOGGLE', 'AUTOPILOT YAW DAMPER', on=True), PARK, SYS('tbm')]),
+            F('RUNWAY', 'landing', 'tbm_runway'), fuel, T('YD', 'YAW_DAMPER_TOGGLE', 'AUTOPILOT YAW DAMPER', on=True), PARK, SYS('tbm')]),
         'tbm_ap': ('TBM Autopilot', autopilot('TBM 930')),
         'tbm_lights': ('TBM Lights', [BACK('TBM 930'), L('NAV', 'TOGGLE_NAV_LIGHTS', 'LIGHT NAV', True), L('STROBE', 'STROBES_TOGGLE', 'LIGHT STROBE', True), L('ICE LT', 'TOGGLE_WING_LIGHTS', 'LIGHT WING'), None,
             L('TAXI', 'TOGGLE_TAXI_LIGHTS', 'LIGHT TAXI'), L('LANDING', 'LANDING_LIGHTS_TOGGLE', 'LIGHT LANDING', True), L('PANEL', 'PANEL_LIGHTS_TOGGLE', 'LIGHT PANEL'), L('CABIN', 'TOGGLE_CABIN_LIGHTS', 'LIGHT CABIN')]),
@@ -58,10 +59,11 @@ def tbm(back=''):
             T('CAB ALT', disp='PRESSURIZATION CABIN ALTITUDE', prec=0, icon='altitude', demo='6200'), T('DIFF', disp='PRESSURIZATION PRESSURE DIFFERENTIAL', unit='psi', prec=1, icon='engine', demo='5.4'), T('DUMP', 'PRESSURIZATION_PRESSURE_DUMP_SWITCH', 'PRESSURIZATION DUMP SWITCH', icon='wind'),
             T('LVL', 'AP_WING_LEVELER', 'AUTOPILOT WING LEVELER', icon='level'), T('BANK', 'AP_MAX_BANK_INC', icon='heading'),
             T('TO/GA', 'AUTO_THROTTLE_TO_GA', icon='flc'), T('VNAV', 'L:XMLVAR_VNAVButtonValue', 'L:XMLVAR_VNAVButtonValue', icon='vnav'), T('DME', disp='NAV DME:1', prec=1, icon='nav', demo='42.6'), DOOR, REFUEL])}
+    pages['tbm_runway'] = ('TBM Runway', runway('TBM 930'))
     if not back: pages['tbm_flight'] = ('TBM Flight', flight('TBM 930'))
     return pages
 
 
 def home(folders): return [
     *folders, F('RADIOS', 'radio', 'radios'), HORIZON, WIND, READ['IAS'], READ['ALT'], READ['HDG'],
-    T('RATE', 'SIM_RATE_DECR'), T('RATE', disp='SIMULATION RATE', prec=0, demo='1'), T('RATE', 'SIM_RATE_INCR'), T('PAUSE', 'PAUSE_TOGGLE'), T('ZULU', disp='ZULU TIME', prec=1, demo='21:47Z')]
+    T('RATE', 'SIM_RATE_DECR'), T('RATE', disp='SIMULATION RATE', prec=0, demo='1'), T('RATE', 'SIM_RATE_INCR'), T('PAUSE', 'PAUSE_TOGGLE'), F('RUNWAY', 'landing', 'runway')]

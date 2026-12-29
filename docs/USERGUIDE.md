@@ -35,6 +35,7 @@ Drag these from the **Flight Tracker** group in the Stream Deck app.
 | Increase value, Decrease value | Heading, altitude, speed, pressure and course. |
 | Preset Dial Buttons | The same values on a Stream Deck + dial. |
 | NAV & COM | Radios, with a number pad. |
+| Runway | The runway ahead across five keys, with your distance, height and crosswind. |
 | Horizon Button, Wind Button | Just what they say. |
 
 ## Generic Toggle Button
@@ -124,6 +125,23 @@ The green number is in use and the cyan one is standby.
 - **Hold** to type a new frequency on a number pad. The Stream Deck app asks to install the number pad the first time.
 
 **Tap/Hold functions** turns these around. **Dependencies** blanks the key until the battery or avionics are on. The number pad needs at least 15 keys, or a Stream Deck +.
+
+## Runway
+
+![The runway across the middle row, with distance, height and time above it](images/runway.png)
+
+Every aircraft has a RUNWAY page. It wakes up when you're within ten miles of a runway and pointing roughly at it.
+
+- **On the way in**, the aircraft slides along the row towards the runway. Inside the green wedge, you're lined up. The four lights by the runway work like the real ones: two white and two red is a normal descent, more red means you're low.
+- **On the ground**, the row turns into the runway itself. DIST becomes LEFT FT, the runway you have left, and the last fifth is amber.
+- **HEIGHT** is above the runway, not sea level.
+- **XWIND** is the wind across the runway in knots, and the side it comes from.
+
+It picks the runway you're pointing at. **Press** any runway key to choose the next one nearby. **Hold** it to go back to automatic.
+
+To build your own, put five Runway keys side by side. Each one knows its column. The dropdown turns a key into a single reading instead.
+
+It knows about 17,600 runways. Small strips are often missing, because nobody has recorded where both ends are.
 
 ## Your own pictures
 
