@@ -1,4 +1,4 @@
-using FlightStreamDeck.Logics; using SixLabors.ImageSharp; using SixLabors.ImageSharp.PixelFormats; using SixLabors.ImageSharp.Processing;
+using FlightStreamDeck.Logics; using FlightStreamDeck.Logics.Phases; using FlightStreamDeck.Logics.Reports; using SixLabors.ImageSharp; using SixLabors.ImageSharp.PixelFormats; using SixLabors.ImageSharp.Processing;
 using System.Text.Json;
 var L = new ImageLogic();
 Image Dec(string s)=>Image.Load(Convert.FromBase64String(s[(s.IndexOf(',')+1)..].Trim()));
@@ -42,7 +42,7 @@ if(args.Length==2){ // <pages.json> <out dir>
      "radio"=>Img(L.GetNavComImage(S(s,"Type"),true,d[0].GetString()!,d[1].GetString()!,S(s,"Type")=="XPDR")),
      "gauge"=>Img(L.GetGenericGaugeImage(S(s,"Header"),d.GetDouble(),double.Parse(S(s,"MinValue")),Max(k,s),null,"F"+S(s,"ValuePrecision"))),
      "tanks"=>Img(L.GetCustomGaugeImage("L","R",D(0),D(1),0,Max(k,s),"F"+S(s,"ValuePrecision"),true,S(s,"ChartSplitValue").Split(','),13,3,false,false,false)),
-     "horizon"=>Img(L.GetHorizonImage(D(0),D(1))),"wind"=>Img(L.GetWindImage(D(0),D(1),0,false)),"runway"=>Img(L.GetRunwayImage(Final(D(0),D(1),D(2)),S(s,"Type"),0)),_=>throw new Exception(kind)};
+     "horizon"=>Img(L.GetHorizonImage(D(0),D(1))),"wind"=>Img(L.GetWindImage(D(0),D(1),0,false)),"runway"=>Img(L.GetRunwayImage(Final(D(0),D(1),D(2)),S(s,"Type"),0)),"report"=>Img(L.GetReportImage(ReportState.Ready)),"phase"=>Img(L.GetPhaseImage(Enum.Parse<FlightPhase>(S(k,"phase")),false)),_=>throw new Exception(kind)};
     if(S(k,"tile")!="") im.SaveAsPng($"{outd}/tiles/{S(k,"tile")}.png"); }
    o.Mutate(c=>c.DrawImage(im,new Point(32+i%5*160,32+i/5*160),1)); }
   o.SaveAsPng($"{outd}/pages/{pg.Name}.png"); }
@@ -57,3 +57,6 @@ if(args.Length==1&&args[0]=="runway"){ // every stage of a landing
  var all=new List<string>(); void Stage(double miles,double right,double height,double turn,bool ground,double gs){ var v=Final(miles,right,height,turn,ground,gs);
   foreach(var t in new[]{"Runway","Distance","Height","Time","Wind"}) all.Add(L.GetRunwayImage(v,t,0)); for(int i=0;i<5;i++) all.Add(L.GetRunwayImage(v,"",i)); }
  Stage(8,2200,2600,-20,false,110); Stage(3.4,0,1140,-4,false,95); Stage(.4,-40,90,-3,false,85); Stage(-.7,10,0,0,true,60); Stage(-1.6,0,0,0,true,15); Stage(5,0,1500,180,false,100); Sheet("runway.png",10,all); }
+if(args.Length==1&&args[0]=="report"){ // each stage of a report
+ var code=Enumerable.Range(0,25).Select(y=>string.Concat(Enumerable.Range(0,25).Select(x=>(x*7+y*13+x*y)%3==0?'1':'0'))).ToArray(); if(File.Exists("code.txt")) code=File.ReadAllLines("code.txt");
+ Sheet("report.png",5,new(){ L.GetReportImage(ReportState.Ready),L.GetReportImage(new(ReportStage.Sending)),L.GetReportImage(new(ReportStage.Waiting,"x",code)),L.GetReportImage(new(ReportStage.Sent,Number:12)),L.GetReportImage(new(ReportStage.Failed)) }); }

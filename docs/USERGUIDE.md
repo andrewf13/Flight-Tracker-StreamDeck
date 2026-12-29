@@ -9,6 +9,9 @@ New to this? The [getting started page](https://andrewf13.github.io/Flight-Track
 - [Generic Gauge](#generic-gauge)
 - [Preset keys](#preset-keys)
 - [NAV & COM](#nav--com)
+- [Runway](#runway)
+- [NOW](#now)
+- [Report a problem](#report-a-problem)
 - [Your own pictures](#your-own-pictures)
 - [When something isn't working](#when-something-isnt-working)
 
@@ -36,6 +39,7 @@ Drag these from the **Flight Tracker** group in the Stream Deck app.
 | Preset Dial Buttons | The same values on a Stream Deck + dial. |
 | NAV & COM | Radios, with a number pad. |
 | Runway | The runway ahead across five keys, with your distance, height and crosswind. |
+| Report a problem | Sends us the plugin's log, and gives you a code to scan. |
 | Horizon Button, Wind Button | Just what they say. |
 
 ## Generic Toggle Button
@@ -143,6 +147,47 @@ To build your own, put five Runway keys side by side. Each one knows its column.
 
 It knows about 17,600 runways. Small strips are often missing, because nobody has recorded where both ends are.
 
+## NOW
+
+![The TBM 930's NOW page while taxiing, taking off, cruising and on final](images/now.png)
+
+Every aircraft has a NOW page. Its keys change by themselves as the flight goes on, so the one you need next is usually there.
+
+| Phase | Starts when | Main keys |
+|---|---|---|
+| PARKED | The engine is off and you're not moving | Battery, start, fuel, parking brake |
+| TAXI | You start to move | Taxi light, pressure, flaps, transponder |
+| TAKEOFF | You're lined up on a runway | The runway, power, speed, flaps |
+| CLIMB | You pass 500 feet | Autopilot, altitude, gear, flaps |
+| CRUISE | You've been level for 25 seconds | Heading, fuel, engine, sim rate |
+| DESCENT | You've been going down for 10 seconds | Altitude, approach, pressure, landing light |
+| FINAL | You're lined up and low enough to land | The runway, gear, flaps, speed |
+| LANDED | You touch down | Lights, transponder, parking brake |
+
+GEAR, FLAPS and LANDING stay in the same place whenever they're on the page. Nothing changes while you're holding a key, or for a moment after you let go.
+
+The blue word at the top is the phase. **Press** it to move to the next one yourself, and it stays there. **Hold** it to go back to automatic.
+
+It can guess wrong:
+
+- Flying level in the circuit counts as CRUISE.
+- Taxiing along a runway counts as TAKEOFF.
+- At a strip the plugin doesn't know, FINAL won't start by itself, and TAKEOFF waits until you're doing 40 knots.
+
+These keys come with the aircraft pages and have no settings. If you installed your aircraft before version 0.58, download it again to get NOW.
+
+## Report a problem
+
+REPORT is on each aircraft's FLIGHT page, and on the home page of the Flight profile. When something looks wrong:
+
+1. Press it. After a moment it shows a code.
+2. Scan the code with your phone, say what went wrong, and send. Or hold the key to open the form on your PC.
+3. Press it again to put the code away.
+
+The report becomes a public [issue on GitHub](https://github.com/andrewf13/Flight-Tracker-StreamDeck/issues). You don't need an account.
+
+It sends the plugin's log, your aircraft, the plugin and sim versions, and the last keys you pressed. Your Windows name, PC name, email addresses and flight plan names are taken out first. Nothing is sent until you press the key, and a report you don't finish deletes itself after three days.
+
 ## Your own pictures
 
 Toggle, preset and radio keys can use your own pictures. Use a PNG of 144 x 144 pixels.
@@ -153,6 +198,8 @@ Toggle, preset and radio keys can use your own pictures. Use a PNG of 144 x 144 
 ## When something isn't working
 
 **No key does anything.** Check you're sitting in the aircraft, not in the menus. Then restart the Stream Deck app.
+
+**Something is wrong or missing.** Press REPORT and [tell us](#report-a-problem).
 
 **One key does nothing.** The aircraft may use its own switch instead of the sim's. Look for an `L:` name, as above.
 

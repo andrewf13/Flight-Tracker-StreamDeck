@@ -7,6 +7,8 @@ assignees: ''
 
 ---
 
+The REPORT key is the easiest way to report a problem. It fills in most of this for you.
+
 Below are some useful information that you can include to help with troubleshooting the issue:
 - Stream Deck Plugin and MSFS version
 - Description of the issue & expected behavior

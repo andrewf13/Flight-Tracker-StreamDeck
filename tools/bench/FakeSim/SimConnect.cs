@@ -17,7 +17,7 @@ public enum SIMCONNECT_DATA_SET_FLAG { DEFAULT }
 public enum SIMCONNECT_EXCEPTION { NONE, ERROR, SIZE_MISMATCH, UNRECOGNIZED_ID, UNOPENED, VERSION_MISMATCH, TOO_MANY_GROUPS, NAME_UNRECOGNIZED }
 
 public class SIMCONNECT_RECV { }
-public class SIMCONNECT_RECV_OPEN : SIMCONNECT_RECV { }
+public class SIMCONNECT_RECV_OPEN : SIMCONNECT_RECV { public string szApplicationName = "Pretend Simulator"; public uint dwApplicationVersionMajor = 1, dwApplicationVersionMinor = 2, dwApplicationBuildMajor = 3; }
 public class SIMCONNECT_RECV_EXCEPTION : SIMCONNECT_RECV { public uint dwException, dwSendID; }
 public class SIMCONNECT_RECV_SYSTEM_STATE : SIMCONNECT_RECV { public uint dwRequestID; public string szString = ""; }
 public class SIMCONNECT_RECV_SIMOBJECT_DATA_BYTYPE : SIMCONNECT_RECV { public uint dwRequestID, dwDefineCount; public object[] dwData = []; }
@@ -70,6 +70,9 @@ public class SimConnect : IDisposable
     private void Send(Action deliver) { toClient.Enqueue(deliver); Posted.Add((int)message); }
 
     public void ReceiveMessage() { while (toClient.TryDequeue(out var deliver)) deliver(); }
+
+    public void RequestSystemState(Enum request, string state) => toSim.Enqueue(() =>
+        Send(() => OnRecvSystemState?.Invoke(this, new() { dwRequestID = Convert.ToUInt32(request), szString = @"SimObjects\Airplanes\Asobo_C152\aircraft.CFG" })));
 
     public void MapClientEventToSimEvent(Enum id, string name) { Fake_Sent(); toSim.Enqueue(() => events[Convert.ToUInt32(id)] = name); }
 
@@ -140,8 +143,32 @@ public class SimConnect : IDisposable
         return bytes;
     }
 
+    // BENCH_FLIGHT=1 flies a short hop from and to runway 21 at Perth, sped up: it skips along between the parts
+    private static readonly bool isFlight = Environment.GetEnvironmentVariable("BENCH_FLIGHT") == "1";
+
+    private double? Fly(string name)
+    {
+        const double latitude = -31.928592, longitude = 115.96847, heading = 193.882;
+        var t = clock.Elapsed.TotalSeconds;
+        // Feet past the threshold, feet to the right of the centreline, feet up, degrees off the runway, knots, feet a minute
+        var (along, right, height, turn, speed, climb) = t switch
+        {
+            < 8 => (-200.0, 900.0, 0.0, 90.0, 0.0, 0.0), < 14 => (-200, 900, 0, 90, 10, 0), < 20 => (300, 0, 0, 0, 5, 0), < 24 => (300 + (t - 20) * 100, 0, 0, 0, 60, 0),
+            < 42 => (700 + (t - 24) * 130, 0, (t - 24) * 60, 0, 90, 600), < 78 => (30000, 40000, 3000, 180, 110, 0), < 98 => (30000, 40000, 2500, 180, 110, -800),
+            < 111 => ((t - 111) * 1800, 0, (111 - t) * 95, 0, 80, -600), _ => (1500 + (t - 111) * 60, 0, 0, 0, 35, 0)
+        };
+        var (sin, cos) = Math.SinCos(heading * Math.PI / 180);
+        return name switch
+        {
+            "GENERAL ENG COMBUSTION:1" => t < 4 ? 0 : 1, "SIM ON GROUND" => height == 0 ? 1 : 0, "GROUND VELOCITY" => speed, "VERTICAL SPEED" => climb,
+            "PLANE ALT ABOVE GROUND" => height, "PLANE ALTITUDE" => height + 60, "PLANE HEADING DEGREES TRUE" or "PLANE HEADING DEGREES MAGNETIC" => heading + turn,
+            "PLANE LATITUDE" => latitude + (along * cos - right * sin) / 364567, "PLANE LONGITUDE" => longitude + (along * sin + right * cos) / 364567 / Math.Cos(latitude * Math.PI / 180), _ => null
+        };
+    }
+
     private double Read(string name)
     {
+        if (isFlight && Fly(name) is { } flown) return flown;
         if (state.TryGetValue(name, out var fixedValue)) return fixedValue;
         var t = clock.Elapsed.TotalSeconds;
         double Drift(double middle, double swing, double period) => middle + swing * Math.Sin(t * 2 * Math.PI / period) + swing * 0.02 * Math.Sin(t * 9);

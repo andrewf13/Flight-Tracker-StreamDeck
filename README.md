@@ -11,13 +11,17 @@ This is a fork of [nguyenquyhy/Flight-Tracker-StreamDeck](https://github.com/ngu
 - **Ready-made pages for 128 aircraft.** Everything in MSFS 2024 up to the Aviator edition, plus the iniBuilds A350 and FlyByWire A380.
 - **New keys.** 78 icons, chosen to be read at a glance.
 - **The runway across the middle row.** See how far out you are, whether you're lined up and how much runway is left.
+- **Keys that follow the flight.** The NOW page shows what you need at this moment: lights and pressure while you taxi, the runway on final.
 - **Less work for your PC.** It only redraws a key when its picture changes.
+- **Easy bug reports.** Press REPORT, scan the code and say what went wrong.
 - **Switches inside add-on aircraft**, without MobiFlight. See [the guide](docs/USERGUIDE.md#switches-inside-an-add-on-aircraft).
 
 | | |
 |---|---|
 | ![TBM 930](docs/images/tbm.png) | ![TBM 930 autopilot](docs/images/autopilot.png) |
 | ![Radios](docs/images/radios.png) | ![A350 autopilot](docs/images/a350-autopilot.png) |
+
+![The NOW page in the TBM 930 while taxiing, taking off, cruising and on final](docs/images/now.png)
 
 ## Install
 
@@ -33,7 +37,7 @@ If you already use the original plugin, this one takes its place and your own ke
 
 ## What's been tested
 
-The plugin is built and started on Windows for every change. The aircraft pages have been checked against Microsoft's lists of controls, but most haven't been flown yet. If a key does nothing or shows the wrong thing, [open an issue](https://github.com/andrewf13/Flight-Tracker-StreamDeck/issues) with the aircraft and the key.
+The plugin is built and started on Windows for every change. The aircraft pages have been checked against Microsoft's lists of controls, but most haven't been flown yet. If a key does nothing or shows the wrong thing, press the REPORT key, or [open an issue](https://github.com/andrewf13/Flight-Tracker-StreamDeck/issues) with the aircraft and the key.
 
 ## Make your own keys
 
@@ -55,7 +59,8 @@ deploy.bat
 - `tools/profiles` writes the aircraft pages. Adding an aircraft is usually one line. [How it works](tools/profiles/README.md).
 - `tools/runways` packs the runway list from OurAirports.
 - `tools/bench` runs the plugin against a pretend simulator and measures it.
-- To publish, push a tag such as `v0.57`. GitHub builds the plugin and makes a release.
+- `report` is the website behind the REPORT key. [How it works](report/README.md).
+- To publish, push a tag such as `v0.58`. GitHub builds the plugin and makes a release.
 
 ## Licence and thanks
 

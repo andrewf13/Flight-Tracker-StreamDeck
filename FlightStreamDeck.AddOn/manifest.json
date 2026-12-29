@@ -43,6 +43,47 @@
       "UUID": "tech.flighttracker.streamdeck.runway"
     },
     {
+      "Icon": "Images/reportIcon",
+      "Name": "Report a problem",
+      "States": [
+        {
+          "Image": "Images/button",
+          "ShowTitle": false
+        }
+      ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Sends the plugin's log and shows a code to scan with your phone",
+      "UUID": "tech.flighttracker.streamdeck.report"
+    },
+    {
+      "Icon": "Images/phaseIcon",
+      "Name": "Phase of flight",
+      "States": [
+        {
+          "Image": "Images/button",
+          "ShowTitle": false
+        }
+      ],
+      "SupportedInMultiActions": false,
+      "VisibleInActionsList": false,
+      "Tooltip": "The phase of flight. Press for the next one, hold to go back to automatic. Comes with the aircraft pages",
+      "UUID": "tech.flighttracker.streamdeck.phase"
+    },
+    {
+      "Icon": "Images/phaseIcon",
+      "Name": "Key for now",
+      "States": [
+        {
+          "Image": "Images/button",
+          "ShowTitle": false
+        }
+      ],
+      "SupportedInMultiActions": false,
+      "VisibleInActionsList": false,
+      "Tooltip": "A key that changes with the phase of flight. Comes with the aircraft pages",
+      "UUID": "tech.flighttracker.streamdeck.now"
+    },
+    {
       "Icon": "Images/horizonIcon",
       "Name": "Horizon Button",
       "States": [
@@ -443,7 +484,7 @@
   "Name": "Flight Tracker",
   "Icon": "Images/aircraft",
   "URL": "https://github.com/nguyenquyhy/Flight-Tracker-StreamDeck",
-  "Version": "0.57",
+  "Version": "0.58",
   "OS": [
     {
       "Platform": "windows",

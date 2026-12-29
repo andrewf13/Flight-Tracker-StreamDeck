@@ -25,5 +25,8 @@ def FUEL(hi, split, prec, a, b):
 def F(label, icon, page): return dict(kind='folder', label=label, icon=icon, page=page)
 def BACK(label): return dict(kind='back', label=label, icon='back')
 def RWY(typ): return dict(kind='runway', uuid=P+'runway', name='Runway', s=dict(Type=typ), demo=[3.4, 0, 1140])
+PHASE = dict(kind='phase', uuid=P+'phase', name='Phase of flight', s={})
+def NOW(by): return dict(kind='now', uuid=P+'now', name='Key for now', by=by, s=dict(Keys={phase: dict(UUID=k['uuid'], Settings=k['s']) for phase, k in by.items()}))
+REPORT = dict(kind='report', uuid=P+'report', name='Report a problem', s={})
 HORIZON = dict(kind='horizon', uuid=P+'artificial.horizon', name='Horizon Button', s={}, demo=[-4, 8])
 WIND = dict(kind='wind', uuid=P+'wind.direction', name='Wind Button', s={}, demo=[230, 14])

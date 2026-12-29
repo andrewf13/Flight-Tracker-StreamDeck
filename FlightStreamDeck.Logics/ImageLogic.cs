@@ -24,6 +24,9 @@ public interface IImageLogic
     public string GetCustomGaugeImage(string textTop, string textBottom, double valueTop, double valueBottom, double min, double max, string valueFormat, bool horizontal, string[] chartSplits, int chartWidth, float chevronSize, bool absoluteValueText, bool hideHeaderTop, bool hideHeaderBottom);
     public string GetWindImage(double windDirectionInDegrees, double windVelocity, double headingInDegrees, bool relative);
     string GetRunwayImage(Runways.RunwayView view, string? type, int column);
+    string GetReportImage(Reports.ReportState state);
+    string GetPhaseImage(Phases.FlightPhase phase, bool isChosen);
+    string GetEmptyImage();
 }
 
 /// <summary>

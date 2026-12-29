@@ -41,6 +41,20 @@ jobs:
           path: pack/
           retention-days: 30
 
+  report-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: report
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: windows

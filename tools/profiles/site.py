@@ -4,6 +4,7 @@ import hashlib, json, os, shutil, sys
 from PIL import Image
 from aircraft import ALL
 from build import filename, profiles
+from now import drawn
 
 pages_dir, docs = sys.argv[1:]
 keys_dir = os.path.join(docs, 'keys')
@@ -16,11 +17,12 @@ number, labels, out = {}, [], []
 def word(k):
     if k is None: return ''
     s = k.get('s', {})
-    text = k.get('label') or s.get('Header') or s.get('Type') or k['name']
+    text = k.get('phase') or k.get('label') or s.get('Header') or s.get('Type') or k['name']
     return text + {'increase': ' plus', 'decrease': ' minus'}.get(k.get('uuid', '').split('.')[-1], '')
 
 
 for name, found in profiles():
+    found = drawn(found)
     file = filename(name)
     order = list(found)
     pages = []
@@ -40,7 +42,7 @@ for name, found in profiles():
                 labels.append(word(k))
                 tile.save(os.path.join(keys_dir, f'{number[digest]}.webp'), quality=82, method=6)
             i = number[digest]
-            row.append([i, order.index(k['page'])] if k['kind'] == 'folder' else [i, -1] if k['kind'] == 'back' else i)
+            row.append([i, order.index(k['page'])] if k['kind'] == 'folder' else [i, -1] if k['kind'] == 'back' else [i, order.index(k['page']), 1] if k['kind'] == 'phase' else i)
         pages.append([title, row])
     out.append(dict(name=name, edition=edition.get(name, ''), file=file, pages=pages))
 

@@ -22,10 +22,13 @@ def runway(back, first=GEAR):
             first, FLAPS_KEY, LANDING, RWY('Wind'), RAD('COM1', '118.700', '126.250')]
 
 
+# Press for faster, hold for slower
+RATE = T('RATE', 'SIM_RATE_INCR', disp='SIMULATION RATE', prec=0, demo='1', holdev='SIM_RATE_DECR')
+
+
 def flight(back, i=''): return [
     BACK(back), HORIZON, READ['IAS'], READ['ALT'], READ['VS'], READ['HDG'], READ['GS'], WIND, READ['OAT'], F('RUNWAY', 'landing', i + '_runway') if i else READ['G'],
-    T('RATE', 'SIM_RATE_DECR'), T('RATE', disp='SIMULATION RATE', prec=0, demo='1'), T('RATE', 'SIM_RATE_INCR'),
-    T('PAUSE', 'PAUSE_TOGGLE'), T('ZULU', disp='ZULU TIME', prec=1, demo='21:47Z')]
+    T('TAS', disp='AIRSPEED TRUE', prec=0, icon='speed', demo='131'), RATE, T('PAUSE', 'PAUSE_TOGGLE'), T('ZULU', disp='ZULU TIME', prec=1, demo='21:47Z'), REPORT]
 
 
 def radios(back): return [

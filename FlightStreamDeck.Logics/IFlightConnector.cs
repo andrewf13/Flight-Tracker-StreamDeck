@@ -17,6 +17,9 @@ public interface IFlightConnector
     /// <summary>The last aircraft status, if it is only a few seconds old.</summary>
     AircraftStatus? RecentStatus { get; }
 
+    /// <summary>The simulator's name and version, and the folder name of the aircraft. Nothing when there is no sim.</summary>
+    Task<(string? sim, string? aircraft)> DescribeSimAsync();
+
     void ApOff();
     void ApOn();
     void ApToggle();

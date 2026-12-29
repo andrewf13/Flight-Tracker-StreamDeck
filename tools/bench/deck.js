@@ -1,4 +1,4 @@
-// Plays the Stream Deck app and measures the plugin: node deck.js <Bench.dll> <dotnet> load|feel
+// Plays the Stream Deck app and measures the plugin: node deck.js <Bench.dll> <dotnet> load|feel|flight (BENCH_FLIGHT=1)
 const { WebSocketServer } = require('ws'), { spawn } = require('child_process'), fs = require('fs'), path = require('path');
 const pages = JSON.parse(fs.readFileSync(path.join(__dirname, 'pages.json'))), port = 28200 + process.pid % 5000, sleep = ms => new Promise(r => setTimeout(r, ms));
 const info = { application: { font: 'Arial', language: 'en', platform: 'windows', platformVersion: '10.0', version: '6.9.0.0' }, plugin: { uuid: 'tech.flighttracker.streamdeck', version: '0' }, devicePixelRatio: 1,
@@ -25,6 +25,24 @@ new WebSocketServer({ port }).on('connection', async socket => {
     if (m.event === 'setImage') images.push([performance.now(), m.context, raw.length]);
   });
   await sleep(500);
+  if (process.argv[4] === 'flight') {
+    // Two minutes in the air with the NOW page open. Saves the page as it looked in each phase.
+    const out = fs.mkdtempSync(path.join(require('os').tmpdir(), 'flight-')), page = {}, changes = [];
+    each('tbm_now', 'willAppear');
+    let seen = 0;
+    const take = () => { for (; seen < images.length; seen++) { const [at, context] = images[seen]; if (context === 'tbm_now1' && at - start > 1500) changes.push(((at - start) / 1000).toFixed(1)); } };
+    ws.on('message', raw => { const m = JSON.parse(raw); if (m.event === 'setImage') page[m.context.slice(7)] = m.payload.image; });
+    const until = async s => { await sleep(Math.max(0, start + s * 1000 - performance.now())); take(); };
+    let n = 0;
+    for (const s of [3, 12, 19, 32, 77, 95, 107, 116]) {
+      await until(s);
+      fs.writeFileSync(path.join(out, `${++n}.html`), `<body style="background:#111;margin:8px;display:grid;grid-template-columns:repeat(5,72px);gap:8px">${Array.from({ length: 15 }, (_, i) => page[i] ? `<img width=72 src="${page[i]}">` : '<i></i>').join('')}`);
+      // A finger rests on GEAR as cruise turns to descent: nothing may change until it lifts
+      if (s === 77) { press('tbm_now', 12, 'keyDown'); await until(93); const before = page[4]; press('tbm_now', 12, 'keyUp'); await until(94.5); console.log('held key kept the page still', changes.length, before !== page[4]); }
+    }
+    console.log('phase key redrawn at', changes.join(', '), 'seconds. Pages in', out);
+    report();
+  }
   if (process.argv[4] !== 'feel') for (const page of ['home', 'tbm_engine', 'tbm_lights', 'tbm_ap']) {
     each(page, 'willAppear'); await sleep(3000);
     const before = [cpu(), alloc, requests, performance.now()]; images = [];

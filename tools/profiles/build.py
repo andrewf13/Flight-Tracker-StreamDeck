@@ -4,7 +4,7 @@ python3 build.py check [hubhop.json]         names no event or variable the plug
 python3 build.py pack <tiles dir> <out dir>  the .streamDeckProfile files"""
 import base64, json, os, re, sys, uuid, zipfile
 from keys import NS, F
-import favourites, pages
+import favourites, now, pages
 from aircraft import ALL
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -15,7 +15,10 @@ def pages_for(a, back=''):
     if a['flags'] == 'c152': return favourites.c152(back=back)
     if a['flags'] == 'tbm': return favourites.tbm(back)
     if a['id'] == 'c152a': return favourites.c152('c152a', a['label'], back, ap=False)
-    return pages.aircraft(a, back)
+    found = pages.aircraft(a, back)
+    # The first page's NOW key takes the place of a reading that another page has as well
+    at = 11 if a['flags'] in ('a350', 'a380') else 4 if a['engine'] == 'none' and 'spoilers' in a['flags'] else 13 if 'heli' in a['flags'].split() or a['engine'] == 'none' else 10
+    return now.add(found, a['id'], a['label'], at)
 
 
 def profiles():
@@ -44,8 +47,9 @@ def verify(name, found):
         assert len(keys) <= 15, f'{name}: {page} has {len(keys)} keys'
         todo += [k['page'] for k in keys if k and k['kind'] == 'folder']
         for k in keys:
-            label = k and (k.get('label') or k['s'].get('Header', ''))
-            assert not label or len(label) <= 9, f'{name}: "{label}" is too long'
+            for each in k['by'].values() if k and k['kind'] == 'now' else [k]:
+                label = each and (each.get('label') or each['s'].get('Header', ''))
+                assert not label or len(label) <= 9, f'{name}: "{label}" is too long'
     assert seen == set(found), f'{name}: nothing opens {set(found) - seen}'
 
 
@@ -103,7 +107,7 @@ if __name__ == '__main__':
     if sys.argv[1] == 'check': check(sys.argv[2] if len(sys.argv) > 2 else None)
     elif sys.argv[1] == 'describe':
         json.dump({filename(name)[:-len('.streamDeckProfile')] + '__' + page: dict(name=title, keys=[None if k is None else dict(k, tile=tile(k) if 'label' in k else '') for k in keys])
-                   for name, found in every for page, (title, keys) in found.items()}, open(sys.argv[2], 'w'))
+                   for name, found in every for page, (title, keys) in now.drawn(found).items()}, open(sys.argv[2], 'w'))
         print(len(every), 'profiles,', sum(len(f) for _, f in every), 'pages')
     else:
         os.makedirs(sys.argv[3], exist_ok=True)

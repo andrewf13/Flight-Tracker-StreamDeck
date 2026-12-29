@@ -20,13 +20,17 @@ services.AddTransient<IEvaluator, ComparisonEvaluator>();
 services.AddSingleton<SimEventManager>();
 services.AddSingleton<SimVarManager>();
 services.AddSingleton<FlightStreamDeck.Logics.Runways.RunwayTracker>();
+services.AddSingleton<FlightStreamDeck.Logics.Phases.PhaseTracker>();
+services.AddSingleton<FlightStreamDeck.Logics.Reports.ReportService>();
 services.AddTransient<IEventRegistrar>(s => s.GetRequiredService<SimEventManager>());
 services.AddTransient<IEventDispatcher>(s => s.GetRequiredService<SimEventManager>());
 services.AddPresetLogics();
 
 var host = Host.CreateDefaultBuilder().UseServiceProviderFactory(new ServiceProviderFactory(services)).UseStreamDeck()
+    .ConfigureServices(FlightStreamDeck.Logics.Phases.NowConnection.Insert)
     .ConfigureLogging(o => o.SetMinimumLevel(LogLevel.Warning)).Build();
 host.Services.GetRequiredService<IStreamDeckActionRegistry>().RegisterAll(typeof(BaseAction).Assembly);
+host.Services.GetRequiredService<FlightStreamDeck.Logics.Reports.ReportService>();
 var connector = (SimConnectFlightConnector)host.Services.GetRequiredService<IFlightConnector>();
 var registrar = host.Services.GetRequiredService<IEventRegistrar>();
 connector.Initialize(1);

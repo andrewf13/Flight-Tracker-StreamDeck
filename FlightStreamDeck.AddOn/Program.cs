@@ -1,6 +1,8 @@
 using FlightStreamDeck.AddOn;
 using FlightStreamDeck.Logics;
 using FlightStreamDeck.Logics.Actions;
+using FlightStreamDeck.Logics.Phases;
+using FlightStreamDeck.Logics.Reports;
 using FlightStreamDeck.SimConnectFSX;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -40,6 +42,8 @@ services.AddTransient<IEvaluator, ComparisonEvaluator>();
 services.AddSingleton<SimEventManager>();
 services.AddSingleton<SimVarManager>();
 services.AddSingleton<FlightStreamDeck.Logics.Runways.RunwayTracker>();
+services.AddSingleton<PhaseTracker>();
+services.AddSingleton<ReportService>();
 services.AddTransient<IEventRegistrar>(services => services.GetRequiredService<SimEventManager>());
 services.AddTransient<IEventDispatcher>(services => services.GetRequiredService<SimEventManager>());
 services.AddPresetLogics();
@@ -48,10 +52,14 @@ services.AddPresetLogics();
 using var host = new HostBuilder()
     .UseServiceProviderFactory(new ServiceProviderFactory(services))
     .UseStreamDeck()
+    .ConfigureServices(NowConnection.Insert)
     .Build();
 
 // SharpDeck looks for actions in this assembly only. They are all in Logics.
 host.Services.GetRequiredService<IStreamDeckActionRegistry>().RegisterAll(typeof(BaseAction).Assembly);
+
+// Started now, so it knows which keys were pressed before the REPORT key
+host.Services.GetRequiredService<ReportService>();
 
 _ = host.StartAsync();
 

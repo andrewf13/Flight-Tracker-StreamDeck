@@ -12,6 +12,9 @@ const keys = {
   wind: [P + 'wind.direction', {}],
   runway: [P + 'runway', { Type: 'Part3' }],
   distance: [P + 'runway', { Type: 'Distance' }],
+  report: [P + 'report', {}],
+  phase: [P + 'phase', {}],
+  now: [P + 'now', { Keys: { Parked: { UUID: P + 'generic.navcom', Settings: { Type: 'XPDR' } } } }],
   seven: [P + 'number.7', {}],
 };
 const got = {}, device = 'dev1';

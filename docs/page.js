@@ -18,18 +18,19 @@ function turn(n, focus) {
   const [title, keys] = craft.pages[n];
   $('keys').replaceChildren(...keys.map(k => {
     if (k === -1) return document.createElement('span');
-    const [i, to] = Array.isArray(k) ? k : [k];
+    const [i, to, isPhase] = Array.isArray(k) ? k : [k];
     const key = document.createElement(to === undefined ? 'span' : 'button');
     const img = new Image(144, 144);
     img.src = `keys/${i}.webp`;
-    img.alt = to === undefined ? LABELS[i] : to < 0 ? `Back to ${LABELS[i]}` : `Open ${LABELS[i]}`;
+    if (isPhase) key.dataset.phase = '';
+    img.alt = isPhase ? `${LABELS[i]}. Show the next phase` : to === undefined ? LABELS[i] : to < 0 ? `Back to ${LABELS[i]}` : `Open ${LABELS[i]}`;
     key.append(img);
-    if (to >= 0) key.onclick = () => { trail.push(page); turn(to, true); };
-    if (to < 0) key.onclick = () => turn(trail.pop() ?? 0, true);
+    if (to >= 0) key.onclick = () => { if (!isPhase) trail.push(page); turn(to, isPhase ? 'phase' : 'first'); };
+    if (to < 0) key.onclick = () => turn(trail.pop() ?? 0, 'first');
     return key;
   }));
   $('where').textContent = n === 0 || title === craft.name ? craft.name : `${craft.name}: ${title}`;
-  if (focus) $('keys').querySelector('button')?.focus({ preventScroll: true });
+  if (focus) $('keys').querySelector(focus === 'phase' ? '[data-phase]' : 'button')?.focus({ preventScroll: true });
 }
 
 const plain = s => s.normalize('NFD').replace(/[^\p{L}\p{N} ]/gu, '').toLowerCase();

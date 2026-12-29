@@ -55,6 +55,9 @@ public class RunwayTracker
 
     public event EventHandler? Updated;
 
+    /// <summary>What the view was worked out from</summary>
+    public AircraftStatus? Status => last;
+
     public RunwayView View { get; private set; } = RunwayView.Nothing;
 
     /// <summary>The sim is only asked where the aircraft is while a runway key is showing</summary>

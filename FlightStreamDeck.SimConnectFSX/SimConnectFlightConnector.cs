@@ -1,4 +1,5 @@
 using FlightStreamDeck.Logics;
+using FlightStreamDeck.Logics.Reports;
 using Microsoft.Extensions.Logging;
 using Microsoft.FlightSimulator.SimConnect;
 using System;
@@ -66,6 +67,9 @@ public class SimConnectFlightConnector : IFlightConnector
     // One definition for each variable that a key writes
     private readonly Dictionary<SimVarRegistration, DEFINITIONS> writeDefinitions = new();
     private const int FirstWriteDefinition = 1000;
+
+    private string? simName;
+    private TaskCompletionSource<string>? aircraftFile;
 
     private long pressedUntil = 0;
     private readonly SemaphoreSlim wakeUp = new(0, 1);
@@ -572,11 +576,30 @@ public class SimConnectFlightConnector : IFlightConnector
                     logger.LogInformation("Receive flight plan {flightPlan}", data.szString);
                 }
                 break;
+            case (int)DATA_REQUESTS.AIRCRAFT_FILE:
+                aircraftFile?.TrySetResult(data.szString);
+                break;
+        }
+    }
+
+    public async Task<(string? sim, string? aircraft)> DescribeSimAsync()
+    {
+        if (simconnect is not { } sim || simName == null) return (null, null);
+        var answer = aircraftFile = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            sim.RequestSystemState(DATA_REQUESTS.AIRCRAFT_FILE, "AircraftLoaded");
+            return (simName, ReportService.AircraftName(await answer.Task.WaitAsync(TimeSpan.FromSeconds(1))));
+        }
+        catch (Exception ex) when (ex is TimeoutException or COMException)
+        {
+            return (simName, null);
         }
     }
 
     void Simconnect_OnRecvOpen(SimConnect sender, SIMCONNECT_RECV_OPEN data)
     {
+        simName = $"{data.szApplicationName} {data.dwApplicationVersionMajor}.{data.dwApplicationVersionMinor}.{data.dwApplicationBuildMajor}";
         logger.LogInformation("Connected to Flight Simulator");
 
         cts?.Cancel();
@@ -653,6 +676,7 @@ public class SimConnectFlightConnector : IFlightConnector
     void Simconnect_OnRecvQuit(SimConnect sender, SIMCONNECT_RECV data)
     {
         logger.LogInformation("Flight Simulator has exited");
+        simName = null;
         CloseConnection();
         Closed?.Invoke(this, new EventArgs());
     }

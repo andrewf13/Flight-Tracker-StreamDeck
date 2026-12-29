@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net9.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><InvariantGlobalization>true</InvariantGlobalization></PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../FlightStreamDeck.Logics/ImageLogic*.cs" /><Compile Include="../../FlightStreamDeck.Logics/Runways/*.cs" /><Compile Include="../../FlightStreamDeck.Logics/IFlightConnector.cs" />
+    <Compile Include="../../FlightStreamDeck.Logics/ImageLogic*.cs" /><Compile Include="../../FlightStreamDeck.Logics/Runways/*.cs" /><Compile Include="../../FlightStreamDeck.Logics/IFlightConnector.cs" /><Compile Include="../../FlightStreamDeck.Logics/Reports/ReportState.cs" /><Compile Include="../../FlightStreamDeck.Logics/Phases/PhaseTracker.cs" />
     <Compile Include="../../FlightStreamDeck.Logics/IconLibrary.cs" /><Compile Include="../../FlightStreamDeck.Logics/ImageCache.cs" />
     <Compile Include="../../FlightStreamDeck.Logics/Extensions/ImageExtensions.cs" />
     <EmbeddedResource Include="../../FlightStreamDeck.Logics/Assets/*.ttf" LogicalName="%(Filename)%(Extension)" />
