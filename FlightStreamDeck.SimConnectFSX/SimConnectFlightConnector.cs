@@ -1,7 +1,9 @@
-﻿using FlightStreamDeck.Logics;
+using FlightStreamDeck.Logics;
+using FlightStreamDeck.Logics.Reports;
 using Microsoft.Extensions.Logging;
 using Microsoft.FlightSimulator.SimConnect;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -11,7 +13,7 @@ using System.Threading.Tasks;
 
 namespace FlightStreamDeck.SimConnectFSX;
 
-public class SimConnectFlightConnector : IFlightConnector
+public partial class SimConnectFlightConnector : IFlightConnector
 {
     public event EventHandler<AircraftStatusUpdatedEventArgs>? AircraftStatusUpdated;
     public event EventHandler<ToggleValueUpdatedEventArgs>? GenericValuesUpdated;
@@ -23,7 +25,19 @@ public class SimConnectFlightConnector : IFlightConnector
     [DllImport("SimConnect.dll", CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
     private static extern int /* HRESULT */ SimConnect_GetLastSentPacketID(IntPtr hSimConnect, out uint /* DWORD */ dwSendID);
 
-    private const int StatusDelayMilliseconds = 100;
+    /// <summary>How often to read the sim while nothing is happening, and right after a key is pressed</summary>
+    private const int StatusDelayMilliseconds = 100, PressedDelayMilliseconds = 20;
+
+    /// <summary>How long to keep reading quickly after a press. Most switches answer within a few frames.</summary>
+    private const int PressedMilliseconds = 600;
+
+    /// <summary>Opening a page registers its keys one by one. This waits for the last of them.</summary>
+    private const int RegistrationDelayMilliseconds = 40;
+
+    /// <summary>GenericValuesStruct has room for this many</summary>
+    private const int MaxGenericValues = 64;
+
+    private const long RecentMilliseconds = 30_000;
 
     /// <summary>
     /// This is a reference counter to make sure we do not deregister variables that are still in use.
@@ -31,6 +45,47 @@ public class SimConnectFlightConnector : IFlightConnector
     private readonly Dictionary<SimVarRegistration, int> genericValues = new();
 
     private readonly object lockLists = new object();
+
+    /// <summary>What the sim is sending now, in order. Differs from genericValues for a moment after a page change.</summary>
+    private volatile SimVarRegistration[] registeredValues = [];
+
+    /// <summary>Goes up with every new definition, so an answer to the previous one cannot be read with the wrong names</summary>
+    private int genericRequest = FirstGenericRequest;
+    private const int FirstGenericRequest = 1000, LastGenericRequest = 100_000;
+
+    /// <summary>Variables the sim refused. One of them would otherwise stop every other key from updating.</summary>
+    private readonly HashSet<SimVarRegistration> refusedValues = new();
+    private readonly ConcurrentDictionary<uint, SimVarRegistration> definitionSendIDs = new();
+
+    private readonly ConcurrentDictionary<SimVarRegistration, (double value, long time)> recentValues = new();
+    private Tuple<AircraftStatus, long>? recentStatus = null;
+
+    // Only one of each request is in flight, so a slow moment never builds a queue of old readings
+    private long statusRequested = 0, genericRequested = 0;
+    private const long GiveUpMilliseconds = 1000;
+
+    // One definition for each variable that a key writes
+    private readonly Dictionary<SimVarRegistration, DEFINITIONS> writeDefinitions = new();
+    private const int FirstWriteDefinition = 1000;
+
+    private string? simName;
+    private TaskCompletionSource<string>? aircraftFile;
+    private TaskCompletionSource<string>? aircraftTitle;
+
+    private long pressedUntil = 0;
+    private readonly SemaphoreSlim wakeUp = new(0, 1);
+
+    public IReadOnlyDictionary<SimVarRegistration, double> RecentValues
+    {
+        get
+        {
+            var oldest = Environment.TickCount64 - RecentMilliseconds;
+            return recentValues.Where(o => o.Value.time > oldest).ToDictionary(o => o.Key, o => o.Value.value);
+        }
+    }
+
+    public AircraftStatus? RecentStatus =>
+        recentStatus is var (status, time) && time > Environment.TickCount64 - RecentMilliseconds ? status : null;
 
     // User-defined win32 event
     const int WM_USER_SIMCONNECT = 0x0402;
@@ -109,6 +164,8 @@ public class SimConnectFlightConnector : IFlightConnector
         simconnect.OnRecvSystemState += Simconnect_OnRecvSystemState;
 
         RegisterFlightStatusDefinition(simconnect);
+        RegisterAircraftDefinition(simconnect);
+        RegisterReplay(simconnect);
 
         simconnect.MapClientEventToSimEvent(EVENTS.AUTOPILOT_ON, "AUTOPILOT_ON");
         simconnect.MapClientEventToSimEvent(EVENTS.AUTOPILOT_OFF, "AUTOPILOT_OFF");
@@ -144,6 +201,15 @@ public class SimConnectFlightConnector : IFlightConnector
         simconnect.MapClientEventToSimEvent(EVENTS.AVIONICS_TOGGLE, "AVIONICS_MASTER_SET");
 
         isGenericValueRegistered = false;
+        lock (writeDefinitions)
+        {
+            writeDefinitions.Clear();
+        }
+        lock (lockLists)
+        {
+            refusedValues.Clear();
+        }
+        statusRequested = genericRequested = 0;
         RegisterGenericValues();
     }
 
@@ -278,6 +344,7 @@ public class SimConnectFlightConnector : IFlightConnector
         try
         {
             simconnect?.TransmitClientEvent(SimConnect.SIMCONNECT_OBJECT_ID_USER, sendingEvent, data, GROUPID.MAX, SIMCONNECT_EVENT_FLAG.GROUPID_IS_PRIORITY);
+            ReadQuickly();
         }
         catch (COMException ex) when (ex.Message == "0xC00000B0")
         {
@@ -290,6 +357,7 @@ public class SimConnectFlightConnector : IFlightConnector
         try
         {
             simconnect?.TransmitClientEvent(SimConnect.SIMCONNECT_OBJECT_ID_USER, sendingEvent, dwData, GROUPID.MAX, SIMCONNECT_EVENT_FLAG.GROUPID_IS_PRIORITY);
+            ReadQuickly();
         }
         catch (COMException ex) when (ex.Message == "0xC00000B0")
         {
@@ -314,11 +382,21 @@ public class SimConnectFlightConnector : IFlightConnector
             // Dispose serves the same purpose as SimConnect_Close()
             simconnect?.Dispose();
             simconnect = null;
+            recentValues.Clear();
+            recentStatus = null;
         }
         catch (Exception ex)
         {
             logger.LogWarning(ex, $"Cannot unsubscribe events! Error: {ex.Message}");
         }
+    }
+
+    private static void RegisterAircraftDefinition(SimConnect simconnect)
+    {
+        simconnect.AddToDataDefinition(DEFINITIONS.AircraftData, "ATC TYPE", null, SIMCONNECT_DATATYPE.STRING32, 0.0f, SimConnect.SIMCONNECT_UNUSED);
+        simconnect.AddToDataDefinition(DEFINITIONS.AircraftData, "ATC MODEL", null, SIMCONNECT_DATATYPE.STRING32, 0.0f, SimConnect.SIMCONNECT_UNUSED);
+        simconnect.AddToDataDefinition(DEFINITIONS.AircraftData, "TITLE", null, SIMCONNECT_DATATYPE.STRING256, 0.0f, SimConnect.SIMCONNECT_UNUSED);
+        simconnect.RegisterDataDefineStruct<AircraftDataStruct>(DEFINITIONS.AircraftData);
     }
 
     private void RegisterFlightStatusDefinition(SimConnect simconnect)
@@ -394,6 +472,10 @@ public class SimConnectFlightConnector : IFlightConnector
         // Must be general SimObject information
         switch (data.dwRequestID)
         {
+            case (uint)DATA_REQUESTS.AIRCRAFT_DATA:
+                aircraftTitle?.TrySetResult(data.dwData[0] is AircraftDataStruct o ? $"{o.Title} | {o.Type} | {o.Model}" : "");
+                break;
+
             case (uint)DATA_REQUESTS.FLIGHT_STATUS:
                 {
                     var flightStatus = data.dwData[0] as FlightStatusStruct?;
@@ -401,8 +483,7 @@ public class SimConnectFlightConnector : IFlightConnector
                     if (flightStatus.HasValue)
                     {
                         logger.LogTrace("Get Aircraft status");
-                        AircraftStatusUpdated?.Invoke(this, new AircraftStatusUpdatedEventArgs(
-                            new AircraftStatus
+                        var status = new AircraftStatus
                             {
                                 //SimTime = flightStatus.Value.SimTime,
                                 //SimRate = flightStatus.Value.SimRate,
@@ -442,45 +523,61 @@ public class SimConnectFlightConnector : IFlightConnector
                                 Nav1OBS = flightStatus.Value.Nav1OBS,
                                 Nav2OBS = flightStatus.Value.Nav2OBS,
                                 ADFCard = flightStatus.Value.ADFCard,
-                            }));
+                            };
+                        recentStatus = Tuple.Create(status, Environment.TickCount64);
+                        AircraftStatusUpdated?.Invoke(this, new AircraftStatusUpdatedEventArgs(status));
                     }
                     else
                     {
                         // Cast failed
                         logger.LogError("Cannot cast to FlightStatusStruct!");
                     }
+                    Volatile.Write(ref statusRequested, 0);
                 }
                 break;
 
-            case (uint)DATA_REQUESTS.TOGGLE_VALUE_DATA:
+            default:
+                if (data.dwRequestID >= FirstGenericRequest)
                 {
-                    var result = new Dictionary<SimVarRegistration, double>();
-                    lock (lockLists)
-                    {
-                        if (data.dwDefineCount != genericValues.Count)
-                        {
-                            logger.LogError("Incompatible array count {actual}, expected {expected}. Skipping received data", data.dwDefineCount, genericValues.Count);
-                            return;
-                        }
-
-                        var dataArray = data.dwData[0] as GenericValuesStruct?;
-
-                        if (!dataArray.HasValue)
-                        {
-                            logger.LogError("Invalid data received");
-                            return;
-                        }
-
-                        for (int i = 0; i < data.dwDefineCount; i++)
-                        {
-                            var genericValue = genericValues.Keys.ElementAt(i);
-                            result.Add(genericValue, dataArray.Value.Get(i));
-                        }
-                    }
-
-                    GenericValuesUpdated?.Invoke(this, new ToggleValueUpdatedEventArgs(result));
+                    ReceiveGenericValues(data);
                 }
                 break;
+        }
+    }
+
+    private void ReceiveGenericValues(SIMCONNECT_RECV_SIMOBJECT_DATA_BYTYPE data)
+    {
+        var names = registeredValues;
+        if (data.dwRequestID != Volatile.Read(ref genericRequest)) return;
+
+        try
+        {
+            if (data.dwDefineCount != names.Length)
+            {
+                logger.LogError("Incompatible array count {actual}, expected {expected}. Skipping received data", data.dwDefineCount, names.Length);
+                return;
+            }
+
+            if (data.dwData[0] is not GenericValuesStruct values)
+            {
+                logger.LogError("Invalid data received");
+                return;
+            }
+
+            var now = Environment.TickCount64;
+            var result = new Dictionary<SimVarRegistration, double>(names.Length);
+            for (int i = 0; i < names.Length; i++)
+            {
+                var value = values.Get(i);
+                result[names[i]] = value;
+                recentValues[names[i]] = (value, now);
+            }
+
+            GenericValuesUpdated?.Invoke(this, new ToggleValueUpdatedEventArgs(result));
+        }
+        finally
+        {
+            Volatile.Write(ref genericRequested, 0);
         }
     }
 
@@ -494,51 +591,129 @@ public class SimConnectFlightConnector : IFlightConnector
                     logger.LogInformation("Receive flight plan {flightPlan}", data.szString);
                 }
                 break;
+            case (int)DATA_REQUESTS.AIRCRAFT_FILE:
+                aircraftFile?.TrySetResult(data.szString);
+                break;
+        }
+    }
+
+    public async Task<(string? sim, string? aircraft)> DescribeSimAsync()
+    {
+        if (simconnect is not { } sim || simName == null) return (null, null);
+        return (simName, ReportService.AircraftName(await AskAsync(ref aircraftFile, () => sim.RequestSystemState(DATA_REQUESTS.AIRCRAFT_FILE, "AircraftLoaded"))));
+    }
+
+    public async Task<string?> DescribeAircraftAsync()
+    {
+        if (simconnect is not { } sim || simName == null) return null;
+        var file = AskAsync(ref aircraftFile, () => sim.RequestSystemState(DATA_REQUESTS.AIRCRAFT_FILE, "AircraftLoaded"));
+        var title = AskAsync(ref aircraftTitle, () => sim.RequestDataOnSimObjectType(DATA_REQUESTS.AIRCRAFT_DATA, DEFINITIONS.AircraftData, 0, SIMCONNECT_SIMOBJECT_TYPE.USER));
+        // The folder above it is the maker's, and the file name says nothing
+        var names = new[] { ReportService.AircraftName(await file), await title }.Where(o => !string.IsNullOrWhiteSpace(o));
+        return string.Join(" | ", names) is { Length: > 0 } text ? text : null;
+    }
+
+    /// <summary>Asks the sim for a text and waits up to a second for it. Two that ask at once get the same answer.</summary>
+    private Task<string?> AskAsync(ref TaskCompletionSource<string>? waiting, Action ask)
+    {
+        if (waiting is not { Task.IsCompleted: false } answer) answer = waiting = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        return WaitAsync(answer);
+
+        async Task<string?> WaitAsync(TaskCompletionSource<string> answer)
+        {
+            try
+            {
+                ask();
+                return await answer.Task.WaitAsync(TimeSpan.FromSeconds(1));
+            }
+            catch (Exception ex) when (ex is TimeoutException or COMException)
+            {
+                return null;
+            }
         }
     }
 
     void Simconnect_OnRecvOpen(SimConnect sender, SIMCONNECT_RECV_OPEN data)
     {
+        simName = $"{data.szApplicationName} {data.dwApplicationVersionMajor}.{data.dwApplicationVersionMinor}.{data.dwApplicationBuildMajor}";
         logger.LogInformation("Connected to Flight Simulator");
+        StartFollowing(sender);
 
         cts?.Cancel();
         cts = new CancellationTokenSource();
-        Task.Run(async () =>
-        {
-            try
-            {
-                while (true)
-                {
-                    await Task.Delay(StatusDelayMilliseconds);
-                    await smGeneric.WaitAsync();
-                    try
-                    {
-                        cts?.Token.ThrowIfCancellationRequested();
-                        simconnect?.RequestDataOnSimObjectType(DATA_REQUESTS.FLIGHT_STATUS, DEFINITIONS.FlightStatus, 0, SIMCONNECT_SIMOBJECT_TYPE.USER);
+        var token = cts.Token;
+        Task.Run(() => RequestDataAsync(token));
+    }
 
-                        if (genericValues.Count > 0 && isGenericValueRegistered)
-                        {
-                            simconnect?.RequestDataOnSimObjectType(DATA_REQUESTS.TOGGLE_VALUE_DATA, DEFINITIONS.GenericData, 0, SIMCONNECT_SIMOBJECT_TYPE.USER);
-                        }
-                    }
-                    catch (COMException ex) when (ex.Message == "0xC00000B0")
+    private async Task RequestDataAsync(CancellationToken token)
+    {
+        try
+        {
+            while (true)
+            {
+                var isPressed = Environment.TickCount64 < Volatile.Read(ref pressedUntil);
+                await wakeUp.WaitAsync(isPressed ? PressedDelayMilliseconds : StatusDelayMilliseconds, token);
+                await smGeneric.WaitAsync(token);
+                try
+                {
+                    // Nothing listens for the aircraft status unless a preset key is showing
+                    if (AircraftStatusUpdated != null && IsFree(ref statusRequested))
                     {
-                        // Ignore
+                        simconnect?.RequestDataOnSimObjectType(DATA_REQUESTS.FLIGHT_STATUS, DEFINITIONS.FlightStatus, 0, SIMCONNECT_SIMOBJECT_TYPE.USER);
                     }
-                    finally
+
+                    if (registeredValues.Length > 0 && isGenericValueRegistered && IsFree(ref genericRequested))
                     {
-                        smGeneric.Release();
+                        simconnect?.RequestDataOnSimObjectType((DATA_REQUESTS)genericRequest, DEFINITIONS.GenericData, 0, SIMCONNECT_SIMOBJECT_TYPE.USER);
                     }
                 }
+                catch (COMException ex) when (ex.Message == "0xC00000B0")
+                {
+                    // Ignore
+                }
+                finally
+                {
+                    smGeneric.Release();
+                }
             }
-            catch (TaskCanceledException) { }
-        });
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    /// <summary>Marks a request as sent, unless the last one is still unanswered</summary>
+    private static bool IsFree(ref long requested)
+    {
+        var now = Environment.TickCount64;
+        var last = Volatile.Read(ref requested);
+        if (last != 0 && now - last < GiveUpMilliseconds) return false;
+        Volatile.Write(ref requested, now);
+        return true;
+    }
+
+    /// <summary>Read the sim now and often for a moment, so a pressed key shows its new state straight away</summary>
+    private void ReadQuickly()
+    {
+        Volatile.Write(ref pressedUntil, Environment.TickCount64 + PressedMilliseconds);
+        WakeUp();
+    }
+
+    private void WakeUp()
+    {
+        try
+        {
+            if (wakeUp.CurrentCount == 0) wakeUp.Release();
+        }
+        catch (SemaphoreFullException)
+        {
+            // Already awake
+        }
     }
 
     // The case where the user closes Flight Simulator
     void Simconnect_OnRecvQuit(SimConnect sender, SIMCONNECT_RECV data)
     {
         logger.LogInformation("Flight Simulator has exited");
+        simName = null;
         CloseConnection();
         Closed?.Invoke(this, new EventArgs());
     }
@@ -554,7 +729,12 @@ public class SimConnectFlightConnector : IFlightConnector
                 Closed?.Invoke(this, new EventArgs());
                 break;
 
+            default:
+                RefuseValue(data.dwSendID);
+                break;
+
             case SIMCONNECT_EXCEPTION.NAME_UNRECOGNIZED:
+                if (RefuseValue(data.dwSendID)) break;
                 InvalidEventRegistered?.Invoke(this, new InvalidEventRegisteredEventArgs(data.dwSendID));
                 break;
 
@@ -566,6 +746,20 @@ public class SimConnectFlightConnector : IFlightConnector
                 Closed?.Invoke(this, new EventArgs());
                 break;
         }
+    }
+
+    /// <summary>Leaves out a variable the sim does not have, so the rest of the page keeps working</summary>
+    private bool RefuseValue(uint sendID)
+    {
+        if (!definitionSendIDs.TryRemove(sendID, out var refused)) return false;
+
+        logger.LogWarning("The sim does not have {variable} in {unit}", refused.variableName, refused.variableUnit);
+        lock (lockLists)
+        {
+            refusedValues.Add(refused);
+        }
+        RegisterGenericValues();
+        return true;
     }
 
     private void RecoverFromError(Exception exception)
@@ -668,12 +862,12 @@ public class SimConnectFlightConnector : IFlightConnector
 
         Task.Run(async () =>
         {
-            await smGeneric.WaitAsync();
+            var locked = false;
             try
             {
-
-                await Task.Delay(500, cts.Token);
-                cts.Token.ThrowIfCancellationRequested();
+                await Task.Delay(RegistrationDelayMilliseconds, cts.Token);
+                await smGeneric.WaitAsync(cts.Token);
+                locked = true;
 
                 if (simconnect == null) return;
 
@@ -684,7 +878,23 @@ public class SimConnectFlightConnector : IFlightConnector
                     isGenericValueRegistered = false;
                 }
 
-                if (genericValues.Count == 0)
+                SimVarRegistration[] values;
+                lock (lockLists)
+                {
+                    values = genericValues.Keys.Where(o => !refusedValues.Contains(o)).ToArray();
+                }
+                if (values.Length > MaxGenericValues)
+                {
+                    logger.LogWarning("This page uses {count} variables. Only the first {max} will update.", values.Length, MaxGenericValues);
+                    values = values[..MaxGenericValues];
+                }
+
+                definitionSendIDs.Clear();
+                registeredValues = values;
+                Volatile.Write(ref genericRequest, genericRequest >= LastGenericRequest ? FirstGenericRequest : genericRequest + 1);
+                Volatile.Write(ref genericRequested, 0);
+
+                if (values.Length == 0)
                 {
                     logger.LogInformation("Registration is not needed.");
                 }
@@ -692,7 +902,7 @@ public class SimConnectFlightConnector : IFlightConnector
                 {
                     var log = "Registering generic data structure:";
 
-                    foreach (var registration in genericValues.Keys)
+                    foreach (var registration in values)
                     {
                         log += string.Format("\n- {0} {1}", registration.variableName, registration.variableUnit);
 
@@ -704,6 +914,7 @@ public class SimConnectFlightConnector : IFlightConnector
                             0.0f,
                             SimConnect.SIMCONNECT_UNUSED
                         );
+                        definitionSendIDs[GetLastSendID()] = registration;
                     }
 
                     logger.LogInformation(log);
@@ -711,17 +922,54 @@ public class SimConnectFlightConnector : IFlightConnector
                     simconnect.RegisterDataDefineStruct<GenericValuesStruct>(DEFINITIONS.GenericData);
 
                     isGenericValueRegistered = true;
+                    WakeUp();
                 }
             }
-            catch (TaskCanceledException)
+            catch (OperationCanceledException)
             {
                 logger.LogDebug("Registration is cancelled.");
             }
+            catch (COMException ex)
+            {
+                logger.LogWarning(ex, "Cannot register variables");
+            }
             finally
             {
-                smGeneric.Release();
+                if (locked) smGeneric.Release();
             }
         });
+    }
+
+    public bool SetSimValue(SimVarRegistration variable, double value)
+    {
+        var simconnect = this.simconnect;
+        if (simconnect == null) return false;
+
+        try
+        {
+            lock (writeDefinitions)
+            {
+                if (!writeDefinitions.TryGetValue(variable, out var definition))
+                {
+                    definition = (DEFINITIONS)(FirstWriteDefinition + writeDefinitions.Count);
+                    simconnect.AddToDataDefinition(definition, variable.variableName, variable.variableUnit, SIMCONNECT_DATATYPE.FLOAT64, 0.0f, SimConnect.SIMCONNECT_UNUSED);
+                    simconnect.RegisterDataDefineStruct<SingleValueStruct>(definition);
+                    writeDefinitions[variable] = definition;
+                }
+                simconnect.SetDataOnSimObject(definition, SimConnect.SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_DATA_SET_FLAG.DEFAULT, new SingleValueStruct { Value = value });
+            }
+        }
+        catch (COMException ex)
+        {
+            logger.LogWarning(ex, "Cannot write {variable}", variable.variableName);
+            if (ex.Message == "0xC00000B0") RecoverFromError(ex);
+            return false;
+        }
+
+        // A second quick press flips it back, even if the sim hasn't reported the first one yet
+        recentValues[variable] = (value, Environment.TickCount64);
+        ReadQuickly();
+        return true;
     }
 
     public void Trigger(Enum eventEnum, uint data)

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Property Inspector</title>
+    <link rel="stylesheet" href="css/sdpi.css">
+</head>
+<body>
+    <div class="sdpi-wrapper">
+        <div class="sdpi-item" type="field">
+            <div class="sdpi-item-label">Show</div>
+            <select class="sdpi-item-value select" id="Type">
+                <option value="">The runway, by column</option>
+                <option value="Part1">The runway, part 1 of 5</option>
+                <option value="Part2">The runway, part 2 of 5</option>
+                <option value="Part3">The runway, part 3 of 5</option>
+                <option value="Part4">The runway, part 4 of 5</option>
+                <option value="Part5">The runway, part 5 of 5</option>
+                <option value="Runway">Runway name</option>
+                <option value="Distance">Distance to go</option>
+                <option value="Height">Height above the runway</option>
+                <option value="Time">Time to go</option>
+                <option value="Wind">Crosswind</option>
+            </select>
+        </div>
+    </div>
+    <script src="common.js"></script>
+    <script language="JavaScript" type="text/javascript">
+        function loadSettings(settings) {
+            if (settings['Type']) {
+                Type.value = settings['Type'];
+            };
+        }
+
+        function handleItemChanged(control, value) {
+            settings[value.key] = value.value;
+
+            sendValueToPlugin(settings);
+            setSettings(settings);
+        }
+    </script>
+    <script src="init.js"></script>
+</body>
+</html>

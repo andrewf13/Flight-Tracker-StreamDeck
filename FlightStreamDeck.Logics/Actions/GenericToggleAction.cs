@@ -1,4 +1,4 @@
-﻿using FlightStreamDeck.Core;
+using FlightStreamDeck.Core;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
@@ -49,11 +49,17 @@ public class GenericToggleSettings
     public string? ImageOff_base64 { get; set; }
     [JsonProperty(nameof(FontSize))]
     public string? FontSize { get; set; }
+    /// <summary>Name from IconLibrary. Empty picks one from the event and variables, "none" hides it.</summary>
+    [JsonProperty(nameof(Icon))]
+    public string? Icon { get; set; }
 }
 
 [StreamDeckAction("tech.flighttracker.streamdeck.generic.toggle")]
 public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkLogic.IAction
 {
+    /// <summary>A held key repeats after the first interval, then at the second, in milliseconds</summary>
+    private const int HoldDelay = 400, HoldRepeat = 150;
+
     private readonly ILogger<GenericToggleAction> logger;
     private readonly IFlightConnector flightConnector;
     private readonly IImageLogic imageLogic;
@@ -65,11 +71,13 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
     private Timer? timer = null;
 
     private string? toggleEvent = null;
+    private SimVarRegistration[] toggleEventLocalVariables = [];
     private uint? toggleEventDataUInt = null;
     private SimVarRegistration? toggleEventDataVariable = null;
     private double? toggleEventDataVariableValue = null;
 
     private string? holdEvent = null;
+    private SimVarRegistration[] holdEventLocalVariables = [];
     private uint? holdEventDataUInt = null;
     private SimVarRegistration? holdEventDataVariable = null;
     private double? holdEventDataVariableValue = null;
@@ -85,6 +93,14 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
     private bool currentStatus = false;
 
     private bool holdEventTriggerred = false;
+
+    // Worked out once when the settings change, not on every picture
+    private string? icon = null;
+    private int? fontSize = null;
+    private byte[]? imageOnBytes = null;
+    private byte[]? imageOffBytes = null;
+
+    private SimVarRegistration[] registeredVariables = [];
 
     public GenericToggleAction(
         ILogger<GenericToggleAction> logger,
@@ -112,6 +128,7 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
 
         var settings = args.Payload.GetSettings<GenericToggleSettings>();
         await InitializeSettingsAsync(settings);
+        ReadValues(flightConnector.RecentValues);
 
         flightConnector.GenericValuesUpdated += FlightConnector_GenericValuesUpdated;
 
@@ -125,27 +142,35 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
 
         var newToggleEvent = settings.ToggleValue;
         (var newToggleEventDataUInt, var newToggleEventDataVariable) = GetUIntOrVariable(settings.ToggleValueData);
+        var newToggleEventLocalVariables = GetLocalVariables(settings.ToggleValue);
+        var newHoldEventLocalVariables = GetLocalVariables(settings.HoldValue);
         var newHoldEvent = settings.HoldValue;
         (var newHoldEventDataUInt, var newHoldEventDataVariable) = GetUIntOrVariable(settings.HoldValueData);
 
         (var newFeedbackVariables, var newExpression) = evaluator.Parse(settings.FeedbackValue);
         var newDisplayValue = simVarManager.GetRegistration(settings.DisplayValue, settings.DisplayValueUnit);
 
-        if (int.TryParse(settings.DisplayValuePrecision, out int decimals))
-        {
-            customDecimals = decimals;
-        }
+        customDecimals = int.TryParse(settings.DisplayValuePrecision, out int decimals) ? decimals : null;
+        fontSize = int.TryParse(settings.FontSize, out var size) ? size : null;
+        icon = string.IsNullOrWhiteSpace(settings.Icon)
+            ? IconLibrary.Guess(settings.ToggleValue, settings.FeedbackValue, settings.DisplayValue, settings.HoldValue)
+            : settings.Icon;
+        LoadEmbeddedImages(settings);
 
         if (!newFeedbackVariables.SequenceEqual(feedbackVariables)
             || newDisplayValue != displayVariable
             || newToggleEventDataVariable != toggleEventDataVariable
             || newHoldEventDataVariable != holdEventDataVariable
+            || !newToggleEventLocalVariables.SequenceEqual(toggleEventLocalVariables)
+            || !newHoldEventLocalVariables.SequenceEqual(holdEventLocalVariables)
             )
         {
             DeRegisterValues();
         }
 
         toggleEvent = newToggleEvent;
+        toggleEventLocalVariables = newToggleEventLocalVariables;
+        holdEventLocalVariables = newHoldEventLocalVariables;
         toggleEventDataUInt = newToggleEventDataUInt;
         toggleEventDataVariable = newToggleEventDataVariable;
         holdEvent = newHoldEvent;
@@ -159,6 +184,12 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
 
         return Task.CompletedTask;
     }
+
+    /// <summary>A switch written as L:NAME has to be read too, so a press knows which way to flip it</summary>
+    private static SimVarRegistration[] GetLocalVariables(string? eventNames) =>
+        LocalVariableEvent.Split(eventNames)
+            .Select(o => LocalVariableEvent.TryParse(o, out var write) && write.NeedsCurrentValue ? write.Variable : null)
+            .OfType<SimVarRegistration>().Distinct().ToArray();
 
     private (uint? number, SimVarRegistration? variable) GetUIntOrVariable(string? value)
     {
@@ -185,15 +216,25 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
     {
         if (StreamDeck == null) return;
 
-        var newStatus = expression != null && expression.Evaluate(e.GenericValueStatus);
+        if (ReadValues(e.GenericValueStatus))
+        {
+            await UpdateImage();
+        }
+    }
+
+    /// <returns>Whether the key now looks different</returns>
+    private bool ReadValues(IReadOnlyDictionary<SimVarRegistration, double> values)
+    {
+        var lastText = GetValueText();
+
+        var newStatus = expression != null && expression.Evaluate(values);
         var isUpdated = newStatus != currentStatus;
         currentStatus = newStatus;
 
         bool TryGetValue([NotNullWhen(true)] SimVarRegistration? variable, out double value)
         {
-            if (variable != null && e.GenericValueStatus.ContainsKey(variable))
+            if (variable != null && values.TryGetValue(variable, out value))
             {
-                value = e.GenericValueStatus[variable];
                 return true;
             }
             value = 0;
@@ -202,7 +243,6 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
 
         if (TryGetValue(displayVariable, out var newValue))
         {
-            isUpdated |= newValue != currentValue;
             currentValue = newValue;
 
             if (displayVariable.variableName == "ZULU TIME"
@@ -220,15 +260,15 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
                 {
                     case 0: //HH:MM:SS
                         currentValueTime = $"{hours}:{minutes}:{seconds}{(displayVariable.variableName == "ZULU TIME" ? "Z" : String.Empty)}";
-                        currentValue = e.GenericValueStatus[displayVariable];
+                        currentValue = values[displayVariable];
                         break;
                     case 1: //HH:MM
                         currentValueTime = $"{hours}:{minutes}{(displayVariable.variableName == "ZULU TIME" ? "Z" : String.Empty)}";
-                        currentValue = e.GenericValueStatus[displayVariable];
+                        currentValue = values[displayVariable];
                         break;
                     default:
                         currentValueTime = string.Empty;
-                        currentValue = e.GenericValueStatus[displayVariable];
+                        currentValue = values[displayVariable];
                         break;
                 }
             }
@@ -244,15 +284,18 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
             holdEventDataVariableValue = newHoldValue;
         }
 
-        if (isUpdated)
-        {
-            await UpdateImage();
-        }
+        // Altitude moves many times a second by less than the key shows. Only the text matters.
+        return isUpdated || GetValueText() != lastText;
     }
+
+    private string GetValueText() => !string.IsNullOrEmpty(currentValueTime) ?
+        currentValueTime :
+        (displayVariable != null && currentValue.HasValue) ? currentValue.Value.ToString("F" + displayVariable.variableName.GetDecimals(customDecimals)) : "";
 
     protected override Task OnWillDisappear(ActionEventArgs<AppearancePayload> args)
     {
         flightConnector.GenericValuesUpdated -= FlightConnector_GenericValuesUpdated;
+        StopTimer();
         DeRegisterValues();
         return Task.CompletedTask;
     }
@@ -281,30 +324,31 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
         eventRegistrar.RegisterEvent(toggleEvent);
         eventRegistrar.RegisterEvent(holdEvent);
 
+        // Settings are read again on every change in the property inspector. Count each variable once per key.
+        if (registeredVariables.Length > 0) return;
+
         var variables = new List<SimVarRegistration>();
         foreach (var feedbackVariable in feedbackVariables) variables.Add(feedbackVariable);
 
         if (displayVariable != null) variables.Add(displayVariable);
         if (toggleEventDataVariable != null) variables.Add(toggleEventDataVariable);
         if (holdEventDataVariable != null) variables.Add(holdEventDataVariable);
+        variables.AddRange(toggleEventLocalVariables);
+        variables.AddRange(holdEventLocalVariables);
 
         if (variables.Count > 0)
         {
-            simVarManager.RegisterSimValues(variables.ToArray());
+            registeredVariables = variables.ToArray();
+            simVarManager.RegisterSimValues(registeredVariables);
         }
     }
 
     private void DeRegisterValues()
     {
-        var variables = new List<SimVarRegistration>();
-        foreach (var feedbackVariable in feedbackVariables) variables.Add(feedbackVariable);
-        if (displayVariable != null) variables.Add(displayVariable);
-        if (toggleEventDataVariable != null) variables.Add(toggleEventDataVariable);
-        if (holdEventDataVariable != null) variables.Add(holdEventDataVariable);
-
-        if (variables.Count > 0)
+        if (registeredVariables.Length > 0)
         {
-            simVarManager.DeRegisterSimValues(variables.ToArray());
+            simVarManager.DeRegisterSimValues(registeredVariables);
+            registeredVariables = [];
         }
 
         currentValue = null;
@@ -326,7 +370,8 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
 
             if (eventDispatcher.IsValid(holdEvent))
             {
-                timer = new Timer { Interval = settings.HoldValueRepeat ? 400 : 1000 };
+                StopTimer();
+                timer = new Timer { Interval = settings.HoldValueRepeat ? HoldDelay : 1000 };
                 timer.Elapsed += Timer_Elapsed;
                 timer.Start();
             }
@@ -342,13 +387,18 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
                 await TriggerToggleEventAsync();
             }
 
-            var localTimer = timer;
-            if (localTimer != null)
-            {
-                localTimer.Elapsed -= Timer_Elapsed;
-                localTimer.Stop();
-                localTimer = null;
-            }
+            StopTimer();
+        }
+    }
+
+    private void StopTimer()
+    {
+        var localTimer = timer;
+        timer = null;
+        if (localTimer != null)
+        {
+            localTimer.Elapsed -= Timer_Elapsed;
+            localTimer.Dispose();
         }
     }
 
@@ -358,10 +408,13 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
         {
             holdEventTriggerred = true;
 
-            if (settings?.HoldValueRepeat != true && timer != null)
+            if (settings?.HoldValueRepeat != true)
             {
-                timer?.Stop();
-                timer = null;
+                StopTimer();
+            }
+            else if (sender is Timer running && running == timer && running.Interval > HoldRepeat)
+            {
+                running.Interval = HoldRepeat;
             }
         }
     }
@@ -392,28 +445,24 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
     {
         if (settings != null)
         {
-            var imageOnBytes = settings.ImageOn_base64 != null ? Convert.FromBase64String(settings.ImageOn_base64) : null;
-            var imageOffBytes = settings.ImageOff_base64 != null ? Convert.FromBase64String(settings.ImageOff_base64) : null;
-            int? fontSize = null;
-            if (int.TryParse(settings.FontSize, out var size))
-            {
-                fontSize = size;
-            }
-
-            var valueToShow = !string.IsNullOrEmpty(currentValueTime) ?
-                currentValueTime :
-                (displayVariable != null && currentValue.HasValue) ? currentValue.Value.ToString("F" + displayVariable.variableName.GetDecimals(customDecimals)) : "";
-
             var image = imageLogic.GetImage(settings.Header, currentStatus,
-                value: valueToShow,
+                value: GetValueText(),
                 fontSize: fontSize,
                 imageOnFilePath: settings.ImageOn, imageOnBytes: imageOnBytes,
                 imageOffFilePath: settings.ImageOff, imageOffBytes: imageOffBytes,
-                highResolution: device.IsHighResolution()
+                highResolution: device.IsHighResolution(),
+                icon: icon,
+                hasState: !string.IsNullOrWhiteSpace(settings.FeedbackValue)
             );
 
             await SetImageSafeAsync(image);
         }
+    }
+
+    private void LoadEmbeddedImages(GenericToggleSettings settings)
+    {
+        imageOnBytes = settings.ImageOn_base64 != null ? Convert.FromBase64String(settings.ImageOn_base64) : null;
+        imageOffBytes = settings.ImageOff_base64 != null ? Convert.FromBase64String(settings.ImageOff_base64) : null;
     }
 
     public string? GetImagePath(string fileKey) => fileKey switch

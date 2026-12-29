@@ -1,4 +1,4 @@
-﻿namespace FlightStreamDeck.Logics.Actions;
+namespace FlightStreamDeck.Logics.Actions;
 
 #region
 
@@ -66,6 +66,7 @@ public class NumberAction : BaseAction
 
     protected override async Task OnWillAppear(ActionEventArgs<AppearancePayload> args)
     {
+        await base.OnWillAppear(args);
         var tokens = args.Action.Split(".");
         var number = int.Parse(tokens[^1]);
 

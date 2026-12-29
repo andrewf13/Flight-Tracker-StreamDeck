@@ -29,6 +29,88 @@
       "UUID": "tech.flighttracker.streamdeck.generic.gauge"
     },
     {
+      "Icon": "Images/runwayIcon",
+      "Name": "Runway",
+      "States": [
+        {
+          "Image": "Images/button",
+          "ShowTitle": false
+        }
+      ],
+      "SupportedInMultiActions": false,
+      "PropertyInspectorPath": "PropertyInspector/Runway.html",
+      "Tooltip": "The runway ahead of you, drawn across five keys, or one reading such as the distance to go",
+      "UUID": "tech.flighttracker.streamdeck.runway"
+    },
+    {
+      "Icon": "Images/reportIcon",
+      "Name": "Report a problem",
+      "States": [
+        {
+          "Image": "Images/button",
+          "ShowTitle": false
+        }
+      ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Sends the plugin's log and shows a code to scan with your phone",
+      "UUID": "tech.flighttracker.streamdeck.report"
+    },
+    {
+      "Icon": "Images/planeIcon",
+      "Name": "My plane",
+      "States": [
+        {
+          "Image": "Images/button",
+          "ShowTitle": false
+        }
+      ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Opens the ready-made pages for the aircraft in the sim. Hold for the quick start page. For the 15-key Stream Deck",
+      "UUID": "tech.flighttracker.streamdeck.plane"
+    },
+    {
+      "Icon": "Images/replayIcon",
+      "Name": "Replay",
+      "States": [
+        {
+          "Image": "Images/button",
+          "ShowTitle": false
+        }
+      ],
+      "SupportedInMultiActions": false,
+      "PropertyInspectorPath": "PropertyInspector/Replay.html",
+      "Tooltip": "Watch your takeoffs and landings again, from any angle, in the middle of a flight",
+      "UUID": "tech.flighttracker.streamdeck.replay"
+    },
+    {
+      "Icon": "Images/phaseIcon",
+      "Name": "Phase of flight",
+      "States": [
+        {
+          "Image": "Images/button",
+          "ShowTitle": false
+        }
+      ],
+      "SupportedInMultiActions": false,
+      "VisibleInActionsList": false,
+      "Tooltip": "The phase of flight. Press for the next one, hold to go back to automatic. Comes with the aircraft pages",
+      "UUID": "tech.flighttracker.streamdeck.phase"
+    },
+    {
+      "Icon": "Images/phaseIcon",
+      "Name": "Key for now",
+      "States": [
+        {
+          "Image": "Images/button",
+          "ShowTitle": false
+        }
+      ],
+      "SupportedInMultiActions": false,
+      "VisibleInActionsList": false,
+      "Tooltip": "A key that changes with the phase of flight. Comes with the aircraft pages",
+      "UUID": "tech.flighttracker.streamdeck.now"
+    },
+    {
       "Icon": "Images/horizonIcon",
       "Name": "Horizon Button",
       "States": [
@@ -140,7 +222,7 @@
       "Name": "Enter",
       "States": [
         {
-          "Image": "Images/button",
+          "Image": "Images/key_enter",
           "Title": "Enter",
           "TitleAlignment": "middle",
           "FontSize": "12"
@@ -156,7 +238,7 @@
       "Name": "Transfer",
       "States": [
         {
-          "Image": "Images/button",
+          "Image": "Images/key_transfer",
           "Title": "Xfer",
           "TitleAlignment": "middle",
           "FontSize": "12"
@@ -172,7 +254,7 @@
       "Name": "Cancel",
       "States": [
         {
-          "Image": "Images/button",
+          "Image": "Images/key_cancel",
           "Title": "Cancel",
           "TitleAlignment": "middle",
           "FontSize": "12"
@@ -395,30 +477,147 @@
     }
   ],
   "Profiles": [
-    {
-      "Name": "Profiles/Numpad",
-      "ReadOnly": true,
-      "DeviceType": 0,
-      "DontAutoSwitchWhenInstalled": true
-    },
-    {
-      "Name": "Profiles/Numpad_XL",
-      "ReadOnly": true,
-      "DeviceType": 2,
-      "DontAutoSwitchWhenInstalled": true
-    },
-    {
-      "Name": "Profiles/Numpad",
-      "ReadOnly": true,
-      "DeviceType": 3,
-      "DontAutoSwitchWhenInstalled": true
-    },
-    {
-      "Name": "Profiles/Numpad_Plus",
-      "ReadOnly": true,
-      "DeviceType": 7,
-      "DontAutoSwitchWhenInstalled": true
-    }
+    {"Name": "Profiles/Numpad", "ReadOnly": true, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true},
+    {"Name": "Profiles/Numpad_XL", "ReadOnly": true, "DeviceType": 2, "DontAutoSwitchWhenInstalled": true},
+    {"Name": "Profiles/Numpad", "ReadOnly": true, "DeviceType": 3, "DontAutoSwitchWhenInstalled": true},
+    {"Name": "Profiles/Numpad_Plus", "ReadOnly": true, "DeviceType": 7, "DontAutoSwitchWhenInstalled": true},
+    {"Name": "Profiles/Aircraft/Quick-start", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": false, "AutoInstall": true},
+    {"Name": "Profiles/Aircraft/Aero-L-39-Albatros", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Air-Tractor-AT-802", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Airbus-A310-300", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Airbus-A320neo", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Airbus-A321LR", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Airbus-A330", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Airbus-Beluga-XL", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Airbus-A400M", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Airbus-H125", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Airship-Industries-Skyship-600", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Archer-Midnight", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Aviat-Pitts-S-1S", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Aviat-Pitts-S-2S", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Beechcraft-Bonanza-G36", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Beechcraft-King-Air-350i", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Bell-407", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Boeing-737-MAX-8", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Boeing-747-8i", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Boeing-F-A-18E-Super-Hornet", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Cessna-152", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Cessna-172-Skyhawk", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Cessna-208B-Grand-Caravan-EX", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Cessna-400-Corvalis-TT", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Cessna-Citation-CJ4", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Cessna-Hawk-Arrow-II", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Cirrus-Vision-Jet-SF50", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/CubCrafters-NXCub", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/CubCrafters-XCub", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Curtiss-JN-4-Jenny", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Daher-TBM-930", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/De-Havilland-Canada-CL-415", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/De-Havilland-Canada-DHC-2-Beaver", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/De-Havilland-Canada-DHC-6-Twin-Otter", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/DG-Flugzeugbau-DG-1001E-neo", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/DG-Flugzeugbau-LS8-18", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Diamond-DA40-NG", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Diamond-DA62", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Douglas-DC-3", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Draco-X", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Erickson-S-64F-Air-Crane", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Extra-330LT", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Fairchild-Republic-A-10C-Thunderbolt-II", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Flight-Design-CTSL", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Grumman-G-21A-Goose", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Guimbal-Cabri-G2", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Heart-Aerospace-ES-30", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Hot-air-balloon", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Hughes-H-4-Hercules", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/ICON-A5", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Jetson-One", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/JMB-VL-3", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Joby-S4", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Magni-M-24-Orion", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/MXS-R", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/North-American-P-51D-Mustang", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/North-American-T-6-Texan", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Pilatus-PC-6-Porter", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Pilatus-PC-12-NGX", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Powrachute-Sky-Rascal", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Robin-CAP-10", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Robin-DR400-100", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Robinson-R66", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Ryan-Spirit-of-St.-Louis", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Stemme-S12-G", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Volocopter-VoloCity", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Wright-Flyer", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Zivko-Edge-540", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Zlin-Savage-Cub", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Grumman-HU-16-Albatross", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Beechcraft-Baron-G58", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Cessna-152-Aerobat", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Cessna-172-Skyhawk-classic", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Cessna-188-AGtruck", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Cessna-404-Titan", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Cessna-408-SkyCourier", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Diamond-DA40-TDI", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Diamond-DV20", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Dornier-Seastar", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Airbus-H225", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Beechcraft-King-Air-C90-GTX", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Boeing-747-400-Global-Supertanker", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Boeing-747-400-LCF-Dreamlifter", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Boeing-787-10-Dreamliner", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Boeing-C-17-Globemaster-III", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Boeing-CH-47D-Chinook", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Cessna-Citation-Longitude", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Cirrus-SR22", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Pilatus-PC-24", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Pipistrel-Taurus-M", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Pipistrel-Virus-SW-121", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Saab-340B", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Zlin-Savage-Norden", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Zlin-Savage-Shock-Ultra", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Aero-Ae-45", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Aero-Ae-145", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Antonov-An-2", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Antonov-An-225-Mriya", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/ATR-42-600", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/ATR-72-600", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Beechcraft-Bonanza-V35", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Beechcraft-Model-17-Staggerwing", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Beechcraft-Twin-Beech-18", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Bell-47J-Ranger", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Boeing-307-Stratoliner", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Boeing-707-320C", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Cessna-195", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Cessna-T207A", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Curtiss-C-46-Commando", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/De-Havilland-Canada-DHC-4-Caribou", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Dornier-Do-J-Wal", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Dornier-Do-31", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Dornier-Do-X", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Douglas-C-47D-Skytrain", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Waco-CG-4A-glider", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Focke-Wulf-Fw-200-Condor", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Fokker-F.VII", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Ford-4-AT-Trimotor", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Gee-Bee-Z-Super-Sportster", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Junkers-F-13", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Junkers-Ju-52", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Latecoere-631", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Mitsubishi-MU-2", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Saab-17B", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Savoia-Marchetti-S.55", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Short-SC.7-Skyvan", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Westland-Scout-and-Wasp", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Airbus-A350-iniBuilds", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Airbus-A380X-FlyByWire", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Airbus-A32NX-FlyByWire", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Airbus-A319-A320-and-A321-Fenix", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Airbus-A330-900neo-Headwind", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/BAC-Concorde-DC-Designs", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Boeing-737-PMDG", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Boeing-777-PMDG", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/General-Dynamics-F-16C-SC-Designs", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false},
+    {"Name": "Profiles/Aircraft/Lockheed-Martin-F-35-IndiaFoxtEcho", "ReadOnly": false, "DeviceType": 0, "DontAutoSwitchWhenInstalled": true, "AutoInstall": false}
   ],
   "SDKVersion": 2,
   "Author": "Hy, Pieter and rmroc451",
@@ -428,8 +627,8 @@
   "Description": "Interact with Microsoft Flight Simulator right from your Stream Deck!",
   "Name": "Flight Tracker",
   "Icon": "Images/aircraft",
-  "URL": "https://github.com/nguyenquyhy/Flight-Tracker-StreamDeck",
-  "Version": "0.54",
+  "URL": "https://github.com/andrewf13/Flight-Tracker-StreamDeck",
+  "Version": "0.61",
   "OS": [
     {
       "Platform": "windows",
@@ -437,6 +636,6 @@
     }
   ],
   "Software": {
-    "MinimumVersion": "6.1"
+    "MinimumVersion": "6.6"
   }
 }

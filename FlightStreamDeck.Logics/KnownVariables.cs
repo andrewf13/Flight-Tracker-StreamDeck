@@ -640,6 +640,8 @@ public static class KnownVariables
         { "CIRCUIT GEAR WARNING ON", null },
         { "CIRCUIT HYDRAULIC PUMP ON", null },
         { "STRUCTURAL DEICE SWITCH", null },
+        { "WINDSHIELD DEICE SWITCH", null },
+        { "TRAILING EDGE FLAPS LEFT ANGLE", new ValueEntry("Degrees", 0) },
         { "APPLY HEAT TO SYSTEMS", null },
         { "IS USER SIM", null },
         { "LABEL SUPPORTED", null },

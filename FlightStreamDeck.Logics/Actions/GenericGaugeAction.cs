@@ -1,7 +1,8 @@
-﻿using FlightStreamDeck.Core;
+using FlightStreamDeck.Core;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 
@@ -118,6 +119,7 @@ public class GenericGaugeAction : BaseAction<GenericGaugeSettings>
         await base.OnWillAppear(args);
 
         await InitializeSettingsAsync(args.Payload.GetSettings<GenericGaugeSettings>());
+        ReadValues(flightConnector.RecentValues);
 
         flightConnector.GenericValuesUpdated += FlightConnector_GenericValuesUpdated;
 
@@ -179,6 +181,9 @@ public class GenericGaugeAction : BaseAction<GenericGaugeSettings>
         {
             currentMaxValue = max;
         }
+        // A limit that is a variable is only known once the sim runs. Draw something until then.
+        currentMinValue ??= 0;
+        currentMaxValue ??= 100;
 
         if (int.TryParse(settings.ValuePrecision, out int decimals))
         {
@@ -210,14 +215,13 @@ public class GenericGaugeAction : BaseAction<GenericGaugeSettings>
         await SendToPropertyInspectorAsync(this.settings);
     }
 
-    private bool SetFromGenericValueStatus(Dictionary<SimVarRegistration, double> genericValueStatus, SimVarRegistration? variable, ref double currentValue)
+    private bool SetFromGenericValueStatus(IReadOnlyDictionary<SimVarRegistration, double> genericValueStatus, SimVarRegistration? variable, ref double currentValue)
     {
         bool isUpdated = false;
         if (variable != null)
         {
-            if (genericValueStatus.ContainsKey(variable))
+            if (genericValueStatus.TryGetValue(variable, out var newValue))
             {
-                var newValue = genericValueStatus[variable];
                 isUpdated = currentValue != newValue;
                 currentValue = newValue;
             }
@@ -229,60 +233,53 @@ public class GenericGaugeAction : BaseAction<GenericGaugeSettings>
     {
         if (StreamDeck == null) return;
 
+        if (ReadValues(e.GenericValueStatus))
+        {
+            await UpdateImage();
+        }
+    }
+
+    private bool ReadValues(IReadOnlyDictionary<SimVarRegistration, double> values)
+    {
         bool isUpdated = false;
 
-        isUpdated |= SetFromGenericValueStatus(e.GenericValueStatus, displayValue, ref currentValue);
-        isUpdated |= SetFromGenericValueStatus(e.GenericValueStatus, displayValueBottom, ref currentValueBottom);
-        isUpdated |= SetFromGenericValueStatus(e.GenericValueStatus, subDisplayValue, ref currentSubValue);
-        double min = 0;
-        if (SetFromGenericValueStatus(e.GenericValueStatus, minValue, ref min))
+        isUpdated |= SetFromGenericValueStatus(values, displayValue, ref currentValue);
+        isUpdated |= SetFromGenericValueStatus(values, displayValueBottom, ref currentValueBottom);
+        isUpdated |= SetFromGenericValueStatus(values, subDisplayValue, ref currentSubValue);
+        // A limit read from the sim hardly ever moves, so only a real change draws the key again
+        double min = currentMinValue ?? 0;
+        if (SetFromGenericValueStatus(values, minValue, ref min))
         {
             currentMinValue = min;
             isUpdated = true;
         }
-        double max = 0;
-        if (SetFromGenericValueStatus(e.GenericValueStatus, maxValue, ref max))
+        double max = currentMaxValue ?? 0;
+        if (SetFromGenericValueStatus(values, maxValue, ref max))
         {
             currentMaxValue = max;
             isUpdated = true;
         }
 
-        if (isUpdated)
-        {
-            await UpdateImage();
-        }
+        return isUpdated;
     }
 
     private void RegisterValues()
     {
         eventRegistrar.RegisterEvent(toggleEvent);
 
-        var values = new List<SimVarRegistration>();
-        if (displayValue != null) values.Add(displayValue);
-        if (subDisplayValue != null) values.Add(subDisplayValue);
-        if (displayValueBottom != null) values.Add(displayValueBottom);
-        if (minValue != null) values.Add(minValue);
-        if (maxValue != null) values.Add(maxValue);
+        if (registeredVariables.Length > 0) return;
 
-        if (values.Count > 0)
-        {
-            simVarManager.RegisterSimValues(values.ToArray());
-        }
+        SimVarRegistration?[] all = [displayValue, subDisplayValue, displayValueBottom, minValue, maxValue];
+        registeredVariables = all.OfType<SimVarRegistration>().ToArray();
+        if (registeredVariables.Length > 0) simVarManager.RegisterSimValues(registeredVariables);
     }
+
+    private SimVarRegistration[] registeredVariables = [];
 
     private void DeRegisterValues()
     {
-        var values = new List<SimVarRegistration>();
-        if (displayValue != null) values.Add(displayValue);
-        if (subDisplayValue != null) values.Add(subDisplayValue);
-        if (displayValueBottom != null) values.Add(displayValueBottom);
-        if (minValue != null) values.Add(minValue);
-        if (maxValue != null) values.Add(maxValue);
-
-        if (values.Count > 0)
-        {
-            simVarManager.DeRegisterSimValues(values.ToArray());
-        }
+        if (registeredVariables.Length > 0) simVarManager.DeRegisterSimValues(registeredVariables);
+        registeredVariables = [];
 
         currentValue = 0;
         currentValueBottom = 0;

@@ -1,13 +1,19 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net9.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="SixLabors.ImageSharp.Drawing" Version="2.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\*.ttf" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\icons.json" LogicalName="icons.json" />
+    <EmbeddedResource Include="Assets\planes.json" LogicalName="planes.json" />
+    <EmbeddedResource Include="Assets\runways.bin" LogicalName="runways.bin" />
   </ItemGroup>
 
   <ItemGroup>

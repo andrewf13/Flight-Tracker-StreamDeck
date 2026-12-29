@@ -1,4 +1,4 @@
-﻿using FlightStreamDeck.Core;
+using FlightStreamDeck.Core;
 using System.Collections.Generic;
 
 namespace FlightStreamDeck.Logics;
@@ -26,10 +26,6 @@ public class SimVarManager
             name = name.Replace("__", ":").Replace("_", " ");
         }
 
-        if (name.IsKnown())
-        {
-            // Variable is in the enum list
-        }
         if (unit == null)
         {
             unit = name.GetUnit(unit);
@@ -65,10 +61,11 @@ public class SimVarManager
                 // LVar
                 yield return registration;
             }
-            else
+            else if (!double.TryParse(variable, out _))
             {
-                // Unknown
-                logger.LogInformation("Unknown variable {variable}", variable);
+                // Not in the list, but the sim may still have it. The connector drops it if the sim says no.
+                logger.LogInformation("Variable {variable} is not in the known list", variable);
+                yield return new(variable, variable.GetUnit(unit));
             }
         }
     }

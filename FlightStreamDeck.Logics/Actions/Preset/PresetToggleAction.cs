@@ -1,4 +1,4 @@
-﻿using FlightStreamDeck.Logics.Actions.Preset;
+using FlightStreamDeck.Logics.Actions.Preset;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
@@ -73,8 +73,9 @@ public abstract class PresetBaseAction : BaseAction<PresetToggleSettings>, Embed
         var settings = args.Payload.GetSettings<PresetToggleSettings>();
         await InitializeSettingsAsync(settings);
 
-        status = null;
+        status = flightConnector.RecentStatus;
         this.flightConnector.AircraftStatusUpdated += FlightConnector_AircraftStatusUpdated;
+        await UpdateImageAsync();
     }
 
     protected override Task OnWillDisappear(ActionEventArgs<AppearancePayload> args)
@@ -161,6 +162,22 @@ public abstract class PresetBaseAction : BaseAction<PresetToggleSettings>, Embed
             _ => ""
         };
 
+    protected static string? GetIcon(string? type) =>
+        type switch
+        {
+            PresetFunctions.Avionics => "avionics",
+            PresetFunctions.ApMaster => "ap",
+            PresetFunctions.Heading => "heading",
+            PresetFunctions.Nav => "nav",
+            PresetFunctions.Altitude => "altitude",
+            PresetFunctions.VerticalSpeed => "vs",
+            PresetFunctions.FLC => "flc",
+            PresetFunctions.AirSpeed => "speed",
+            PresetFunctions.Approach => "approach",
+            PresetFunctions.VOR1 or PresetFunctions.VOR2 => "nav",
+            _ => null
+        };
+
     protected virtual async Task UpdateImageAsync()
     {
         var currentStatus = status;
@@ -181,7 +198,8 @@ public abstract class PresetBaseAction : BaseAction<PresetToggleSettings>, Embed
                 fontSize: fontSize,
                 imageOnFilePath: settings.ImageOn, imageOnBytes: imageOnBytes,
                 imageOffFilePath: settings.ImageOff, imageOffBytes: imageOffBytes,
-                highResolution: device.IsHighResolution()
+                highResolution: device.IsHighResolution(),
+                icon: GetIcon(settings.Type)
             );
 
             if (image != null)

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace FlightStreamDeck.Logics;
@@ -8,6 +8,37 @@ public interface IFlightConnector
     event EventHandler<AircraftStatusUpdatedEventArgs> AircraftStatusUpdated;
     event EventHandler<ToggleValueUpdatedEventArgs> GenericValuesUpdated;
     event EventHandler<InvalidEventRegisteredEventArgs> InvalidEventRegistered;
+    event EventHandler Closed;
+
+    /// <summary>Every frame the sim draws, whether or not the aircraft moved</summary>
+    event EventHandler<Replays.ReplayFrame> Moved;
+
+    /// <summary>Whether a replay has the aircraft, so what it does isn't the pilot's flight</summary>
+    bool IsHeld { get; }
+
+    /// <summary>Stops the sim from flying the aircraft, so a replay can move it</summary>
+    bool HoldAircraft();
+    bool PlaceAircraft(Replays.ReplayFrame frame);
+
+    /// <summary>The sim only reads the handle's variable, so this goes through its event</summary>
+    bool SetGear(bool isDown);
+
+    /// <summary>Lets the sim fly again from here. In the air it does so paused. Without a place, it only lets go.</summary>
+    bool ReleaseAircraft(Replays.ReplayFrame? frame);
+
+    /// <summary>
+    /// Readings received in the last few seconds, so a key can show them the moment it appears.
+    /// </summary>
+    IReadOnlyDictionary<SimVarRegistration, double> RecentValues { get; }
+
+    /// <summary>The last aircraft status, if it is only a few seconds old.</summary>
+    AircraftStatus? RecentStatus { get; }
+
+    /// <summary>The simulator's name and version, and the folder name of the aircraft. Nothing when there is no sim.</summary>
+    Task<(string? sim, string? aircraft)> DescribeSimAsync();
+
+    /// <summary>Everything the sim calls the aircraft: its folder, title, type and model. Nothing when there is no answer.</summary>
+    Task<string?> DescribeAircraftAsync();
 
     void ApOff();
     void ApOn();
@@ -45,6 +76,10 @@ public interface IFlightConnector
     void Trigger(Enum eventEnum, uint data);
 
     uint? RegisterToggleEvent(Enum eventEnum, string eventName);
+
+    /// <summary>Writes a variable, such as an aircraft's own L: variable</summary>
+    /// <returns>Whether it was sent to the sim</returns>
+    bool SetSimValue(SimVarRegistration variable, double value);
 
     void RegisterSimValues(IEnumerable<SimVarRegistration> simValues);
     void DeRegisterSimValues(IEnumerable<SimVarRegistration> simValues);

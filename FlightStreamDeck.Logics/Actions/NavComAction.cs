@@ -1,4 +1,4 @@
-﻿using FlightStreamDeck.Logics.Actions.NavCom;
+using FlightStreamDeck.Logics.Actions.NavCom;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using SharpDeck.Enums;
@@ -98,7 +98,17 @@ public class NavComAction : BaseAction<NavComSettings>, EmbedLinkLogic.IAction
         var settings = args.Payload.GetSettings<NavComSettings>();
         await InitializeSettingsAsync(settings);
 
-        await UpdateImage(false, string.Empty, string.Empty, false);
+        // Start with the frequencies seen a moment ago when there are some, so the key does not flash empty
+        var (value1, value2, showMainOnly, dependant) = handler?.GetDisplayValues(flightConnector.RecentValues) ?? (string.Empty, string.Empty, false, false);
+        if (value1 != string.Empty || value2 != string.Empty)
+        {
+            (lastValue1, lastValue2, lastDependant) = (value1, value2, dependant);
+            await UpdateImage(dependant, value1, value2, showMainOnly);
+        }
+        else
+        {
+            await UpdateImage(false, string.Empty, string.Empty, false);
+        }
 
         var tcs = initializationTcs;
         if (tcs != null)

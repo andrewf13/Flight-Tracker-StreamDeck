@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flight Tracker for Stream Deck: getting started</title>
+<meta name="description" content="Fly Microsoft Flight Simulator from a Stream Deck. Install one file, press MY PLANE and go.">
+<meta name="theme-color" content="#C9DCE8">
+<link rel="icon" href="images/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <p class="name">Flight Tracker for Stream Deck</p>
+  <nav><a href="#install">Install</a><a href="#colours">Colours</a><a href="#help">Help</a><a href="https://github.com/andrewf13/Flight-Tracker-StreamDeck">GitHub</a></nav>
+</header>
+<main>
+  <section class="top">
+    <div class="say">
+      <h1>Fly from your Stream&nbsp;Deck</h1>
+      <p>Lights, radios, autopilot and engine gauges for Microsoft Flight Simulator, on real keys. Try any aircraft here first. Keys with a blue bar open a page.</p>
+      <label for="find">Your aircraft</label>
+      <input id="find" type="search" placeholder="Try TBM, A350 or Cessna" autocomplete="off" aria-controls="list">
+      <ul id="list" aria-label="Aircraft"></ul>
+      <p id="none" hidden>No aircraft by that name yet. The plugin still works with it: you place the keys yourself.</p>
+    </div>
+    <div class="show">
+      <div class="deck" role="group" aria-label="Stream Deck preview"><div id="keys"></div></div>
+      <p id="where" aria-live="polite"></p>
+      <noscript><p>The preview needs JavaScript. All the files are in <a href="https://github.com/andrewf13/Flight-Tracker-StreamDeck/tree/main/docs/profiles">docs/profiles</a>.</p></noscript>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2>Install it</h2>
+    <p>You need Windows 10 or 11, the Stream Deck app 6.6 or later, and MSFS. The aircraft pages are made for the 15-key Stream Deck.</p>
+    <ol>
+      <li><h3>Get the plugin</h3>
+        <p>Download it and double-click it. The Stream Deck app asks before it installs.</p>
+        <a class="button" href="https://github.com/andrewf13/Flight-Tracker-StreamDeck/releases/latest/download/tech.flighttracker.streamdeck.streamDeckPlugin">Download the plugin</a></li>
+      <li><h3>Add Quick start</h3>
+        <p>Stream Deck offers to add a profile called Quick start. Say yes. It works in any aircraft.</p></li>
+      <li><h3>Press MY PLANE</h3>
+        <p>Start a flight and press it. It opens the pages for the aircraft you're in. Stream Deck asks before it adds them the first time.</p></li>
+    </ol>
+    <p>Then press <b>PREFLIGHT</b> and take off everything that's amber, <b>ENGINE</b> and AUTO ON to start up, and <b>NOW</b> for the rest of the flight.</p>
+    <p class="note"><span id="picked">All the pages come with the plugin.</span> <a id="get" href="https://github.com/andrewf13/Flight-Tracker-StreamDeck/tree/main/docs/profiles">See all the files</a></p>
+    <p class="note">Already use the original Flight Tracker? This takes its place and your own keys keep their settings. Back up your profiles first anyway.</p>
+  </section>
+
+  <section id="colours">
+    <h2>What the colours mean</h2>
+    <dl>
+      <div><dt style="--c:#4BE38F">Green</dt><dd>It's on.</dd></div>
+      <div><dt style="--c:#FFC24A">Amber</dt><dd>It's on, and don't forget it. The parking brake, for one.</dd></div>
+      <div><dt style="--c:#55D6F2">Cyan</dt><dd>A number you set, like the heading bug.</dd></div>
+      <div><dt style="--c:#F2F6FA">White</dt><dd>A live reading.</dd></div>
+      <div><dt style="--c:#FF5F57">Red</dt><dd>Past a limit.</dd></div>
+      <div><dt style="--c:#5C9EFF">Blue bar</dt><dd>Opens another page.</dd></div>
+    </dl>
+  </section>
+
+  <section id="tricks">
+    <h2>Worth knowing</h2>
+    <ul class="plain">
+      <li><b>Open NOW</b> and leave it there. Its keys change as you taxi, take off, cruise and land. Press the blue word to change them yourself, and hold it to go back to automatic.</li>
+      <li><b>Watch your landing.</b> After you land, press REPLAY on the NOW page. Press it again to go back to flying.</li>
+      <li><b>Hold a radio key</b> to type a frequency. Press it to swap active and standby.</li>
+      <li><b>Hold the heading number</b> to match the way you're pointing. On an Airbus, press to push the knob and hold to pull it.</li>
+      <li><b>Hold plus or minus</b> to move heading and altitude faster.</li>
+      <li><b>Hold MY PLANE</b> to go back to Quick start.</li>
+      <li><b>Make your own multi-switch.</b> Put a semicolon between events and one key does them all.</li>
+      <li><b>You don't need extras.</b> Navigraph, SimBrief and VATSIM are optional. The <a href="https://github.com/andrewf13/Flight-Tracker-StreamDeck/blob/main/docs/USERGUIDE.md#navigraph-simbrief-vatsim-and-other-extras">guide</a> says what works with them now and what's planned.</li>
+      <li><b>Change anything.</b> Every key is an ordinary Stream Deck key, so drag, copy and delete as you like. The <a href="https://github.com/andrewf13/Flight-Tracker-StreamDeck/blob/main/docs/USERGUIDE.md">user guide</a> explains each setting.</li>
+    </ul>
+  </section>
+
+  <section id="help">
+    <h2>If something isn't working</h2>
+    <details><summary>No key does anything</summary><p>Check you're sitting in the aircraft, not in the menus. Then restart the Stream Deck app.</p></details>
+    <details><summary>One key does nothing</summary><p>Some aircraft have their own version of a switch. Most of these pages haven't been flown yet, so please tell us. Press REPORT on the FLIGHT page, scan the code with your phone and say what happened. Reports are public, and your name is taken out of the log. You can also <a href="https://github.com/andrewf13/Flight-Tracker-StreamDeck/issues">write one on GitHub</a>.</p></details>
+    <details><summary>Everything is slow to react</summary><p>Plug the Stream Deck straight into the PC, not into a hub.</p></details>
+    <details><summary>I have a different Stream Deck</summary><p>The plugin runs on it, including the dials on a Stream Deck +. The ready-made pages won't fit, so you place the keys yourself for now.</p></details>
+  </section>
+</main>
+<footer>
+  <p>A fork of <a href="https://github.com/nguyenquyhy/Flight-Tracker-StreamDeck">Flight Tracker</a> by Hy, Pieter and rmroc451. Free under the GPL v3. For the simulator only. Not connected with Elgato, Microsoft or any aircraft maker.</p>
+</footer>
+<script src="aircraft.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

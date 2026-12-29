@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace FlightStreamDeck.Logics;
@@ -24,20 +24,20 @@ public class ComparisonEvaluator : IEvaluator
         public double? PreviousFeedbackComparisonValue { get; set; }
         public bool PreviousResult { get; set; }
 
-        public bool Evaluate(Dictionary<SimVarRegistration, double> values)
+        public bool Evaluate(IReadOnlyDictionary<SimVarRegistration, double> values)
         {
             double? feedbackValue = null;
             double? comparisonFeedbackValue = null;
 
-            if (FeedbackVariable != null && values.ContainsKey(FeedbackVariable))
+            if (FeedbackVariable != null && values.TryGetValue(FeedbackVariable, out var left))
             {
-                feedbackValue = values[FeedbackVariable];
+                feedbackValue = left;
             }
 
-            if (FeedbackComparisonVariable != null && values.ContainsKey(FeedbackComparisonVariable))
+            if (FeedbackComparisonVariable != null && values.TryGetValue(FeedbackComparisonVariable, out var right))
             {
                 // Compare to a variable
-                comparisonFeedbackValue = values[FeedbackComparisonVariable];
+                comparisonFeedbackValue = right;
             }
             else
             {

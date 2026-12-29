@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+using System.Collections.Generic;
 
 namespace FlightStreamDeck.Logics.Actions;
 
@@ -32,6 +33,9 @@ public class WindAction : BaseAction
 
     protected override async Task OnWillAppear(ActionEventArgs<AppearancePayload> args)
     {
+        await base.OnWillAppear(args);
+        ReadValues(flightConnector.RecentValues);
+
         flightConnector.GenericValuesUpdated += FlightConnector_GenericValuesUpdated;
 
         RegisterValues();
@@ -41,9 +45,17 @@ public class WindAction : BaseAction
 
     private async void FlightConnector_GenericValuesUpdated(object? sender, ToggleValueUpdatedEventArgs e)
     {
+        if (ReadValues(e.GenericValueStatus))
+        {
+            await UpdateImage();
+        }
+    }
+
+    private bool ReadValues(IReadOnlyDictionary<SimVarRegistration, double> values)
+    {
         bool TryGetNewValue(SimVarRegistration variable, double currentValue, out double value)
         {
-            if (e.GenericValueStatus.TryGetValue(variable, out var newValue) && currentValue != newValue)
+            if (values.TryGetValue(variable, out var newValue) && currentValue != newValue)
             {
                 value = newValue;
                 return true;
@@ -70,10 +82,7 @@ public class WindAction : BaseAction
             isUpdated = true;
         }
 
-        if (isUpdated)
-        {
-            await UpdateImage();
-        }
+        return isUpdated;
     }
 
     protected override Task OnWillDisappear(ActionEventArgs<AppearancePayload> args)

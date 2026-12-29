@@ -1,0 +1,12 @@
+{
+  "name": "flight-tracker-report",
+  "private": true,
+  "description": "Turns a problem report from the Stream Deck plugin into a GitHub issue",
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "scripts": { "test": "node --test test/*.test.js" },
+  "dependencies": {
+    "@vercel/blob": "2.9.0",
+    "qrcode": "1.5.4"
+  }
+}

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace FlightStreamDeck.Logics.Actions;
 
@@ -65,14 +65,14 @@ public class NumberFunctionAction : StreamDeckAction
                 case "tech.flighttracker.streamdeck.number.enter":
                     if (NumpadStorage.NumpadTcs != null)
                     {
-                        NumpadStorage.NumpadTcs.SetResult((NumpadStorage.NumpadParams.Value, false));
+                        NumpadStorage.NumpadTcs.TrySetResult((NumpadStorage.NumpadParams.Value, false));
                     }
                     await StreamDeck.SwitchToProfileAsync(registrationParameters.PluginUUID, args.Device);
                     break;
                 case "tech.flighttracker.streamdeck.number.cancel":
                     if (NumpadStorage.NumpadTcs != null)
                     {
-                        NumpadStorage.NumpadTcs.SetResult((null, false));
+                        NumpadStorage.NumpadTcs.TrySetResult((null, false));
                     }
                     await StreamDeck.SwitchToProfileAsync(registrationParameters.PluginUUID, args.Device);
                     break;
@@ -80,11 +80,11 @@ public class NumberFunctionAction : StreamDeckAction
                     if (NumpadStorage.NumpadParams.Type == "XPDR")
                     {
                         NumpadStorage.NumpadParams.Value = "1200";
-                        NumpadStorage.NumpadTcs?.SetResult((NumpadStorage.NumpadParams.Value, false));
+                        NumpadStorage.NumpadTcs?.TrySetResult((NumpadStorage.NumpadParams.Value, false));
                     }
                     else
                     {
-                        NumpadStorage.NumpadTcs?.SetResult((NumpadStorage.NumpadParams.Value, true));
+                        NumpadStorage.NumpadTcs?.TrySetResult((NumpadStorage.NumpadParams.Value, true));
                     }
                     await StreamDeck.SwitchToProfileAsync(registrationParameters.PluginUUID, args.Device);
                     break;

@@ -1,36 +1,82 @@
-﻿using SixLabors.Fonts;
+using SixLabors.Fonts;
 using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Drawing;
 using SixLabors.ImageSharp.Drawing.Processing;
+using SixLabors.ImageSharp.Memory;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
 using System;
 using System.IO;
+using System.Linq;
+using System.Numerics;
+using System.Security.Cryptography;
 
 namespace FlightStreamDeck.Logics;
 
 public interface IImageLogic
 {
-    string GetImage(string text, bool active, string? value = null, int? fontSize = null, string? imageOnFilePath = null, byte[]? imageOnBytes = null, string? imageOffFilePath = null, byte[]? imageOffBytes = null, bool highResolution = false);
+    string GetImage(string text, bool active, string? value = null, int? fontSize = null, string? imageOnFilePath = null, byte[]? imageOnBytes = null, string? imageOffFilePath = null, byte[]? imageOffBytes = null, bool highResolution = false, string? icon = null, bool hasState = true);
+    string GetAdjustImage(string text, bool increase);
     string GetNumberImage(int number);
     string GetNavComImage(string type, bool dependant, string value1, string value2, bool showMainOnly = false, string? imageOnFilePath = null, byte[]? imageOnBytes = null, bool highResolution = false);
     public string GetHorizonImage(double pitchInDegrees, double rollInDegrees);
     public string GetGenericGaugeImage(string text, double value, double min, double max, int? fontSize, string valueFormat, string? subValueText = null);
     public string GetCustomGaugeImage(string textTop, string textBottom, double valueTop, double valueBottom, double min, double max, string valueFormat, bool horizontal, string[] chartSplits, int chartWidth, float chevronSize, bool absoluteValueText, bool hideHeaderTop, bool hideHeaderBottom);
     public string GetWindImage(double windDirectionInDegrees, double windVelocity, double headingInDegrees, bool relative);
+    string GetRunwayImage(Runways.RunwayView view, string? type, int column);
+    string GetReportImage(Reports.ReportState state);
+    string GetReplayImage(Replays.ReplayKey key, ReplayStatus status, string? header = null);
+    string GetPlaneImage(string? label, bool isKnown);
+    string GetPhaseImage(Phases.FlightPhase phase, bool isChosen);
+    string GetEmptyImage();
 }
 
-public class ImageLogic : IImageLogic
+/// <summary>
+/// Draws every key at 144x144. Stream Deck scales that down for 72x72 keys, which gives smoother
+/// edges than drawing at 72 directly.
+/// Colours follow glass cockpit habits: green is active, cyan is a selected value, white is a
+/// reading, amber is caution and red is a limit.
+/// </summary>
+public partial class ImageLogic : IImageLogic
 {
-    readonly Image defaultBackground = Image.Load("Images/button.png");
-    readonly Image defaultActiveBackground = Image.Load("Images/button_active.png");
-    readonly Image defaultBackgroundHighResolution = Image.Load("Images/button@2x.png");
-    readonly Image defaultActiveBackgroundHighResolution = Image.Load("Images/button_active@2x.png");
-    readonly Image horizon = Image.Load("Images/horizon.png");
-    readonly Image gaugeImage = Image.Load("Images/gauge.png");
-    readonly Image windImage = Image.Load("Images/wind.png");
+    private const int SIZE = 144;
+    private const float HALF = SIZE / 2f;
+    private const float MAX_TEXT = SIZE - 16;
 
-    private const int WIDTH = 72;
-    private const int HALF_WIDTH = 36;
+    private static readonly Color TileTop = Color.ParseHex("#1E2731");
+    private static readonly Color TileBottom = Color.ParseHex("#10161D");
+    private static readonly Color ActiveTop = Color.ParseHex("#14503A");
+    private static readonly Color ActiveBottom = Color.ParseHex("#0A2B20");
+    private static readonly Color AlertTop = Color.ParseHex("#5A4210");
+    private static readonly Color AlertBottom = Color.ParseHex("#2E2108");
+    private static readonly Color Track = Color.ParseHex("#33414F");
+    private static readonly Color Muted = Color.ParseHex("#9DB0C2");
+    private static readonly Color White = Color.ParseHex("#F2F6FA");
+    private static readonly Color Green = Color.ParseHex("#4BE38F");
+    private static readonly Color Cyan = Color.ParseHex("#55D6F2");
+    private static readonly Color Amber = Color.ParseHex("#FFC24A");
+    private static readonly Color Red = Color.ParseHex("#FF5F57");
+
+    /// <summary>Things you should notice when they are on, so they light amber and not green.</summary>
+    private static readonly string[] alertIcons = ["brake", "warning", "caution", "starter", "pause", "cover", "chock", "live"];
+
+    private static readonly FontFamily textFamily;
+
+    /// <summary>
+    /// Finished pictures by everything that affects how they look. Readings change many times a second
+    /// by less than a key shows, and pages are opened again and again, so most requests end here.
+    /// </summary>
+    private readonly ImageCache cache = new(256);
+
+    static ImageLogic()
+    {
+        // A key needs 80 KB while it is drawn. The default would hold on to far more than that.
+        Configuration.Default.MemoryAllocator = MemoryAllocator.Create(new MemoryAllocatorOptions { MaximumPoolSizeMegabytes = 8 });
+
+        var fonts = new FontCollection();
+        using var text = IconLibrary.Open("B612-Bold.ttf");
+        textFamily = fonts.Add(text);
+    }
 
     /// <summary>
     /// NOTE: either filePath or bytes should be set at the same time
@@ -40,132 +86,138 @@ public class ImageLogic : IImageLogic
         int? fontSize = null,
         string? imageOnFilePath = null, byte[]? imageOnBytes = null,
         string? imageOffFilePath = null, byte[]? imageOffBytes = null,
-        bool highResolution = false)
+        bool highResolution = false, string? icon = null, bool hasState = true)
     {
-        var font = SystemFonts.CreateFont("Arial", 17, FontStyle.Regular);
-        var valueFont = SystemFonts.CreateFont("Arial", fontSize ?? 15, FontStyle.Regular);
+        var customBytes = active ? imageOnBytes : imageOffBytes;
+        var customPath = active ? imageOnFilePath : imageOffFilePath;
+        return cache.GetOrDraw((text, active, value, fontSize, CustomImageKey(customBytes, customPath), icon, hasState), () =>
+            DrawImage(text, active, value, fontSize, customPath, customBytes, icon, hasState));
+    }
 
-        // Note: logic to choose with image to show
-        // 1. If user did not select custom images, the active image (with light) is used
-        //    only when Feedback value is true AND Display value is empty.
-        // 2. If user select custom images (esp Active one), the custom Active image is used based on Feedback value
-        //    ignoring Display value.
-        using var img = active ?
-            GetBackgroundImage(imageOnBytes, imageOnFilePath, () => (string.IsNullOrEmpty(value) ? getDefaultActiveBackground(highResolution) : getDefaultBackground(highResolution)).Clone(_ => { })) :
-            GetBackgroundImage(imageOffBytes, imageOffFilePath, () => getDefaultBackground(highResolution).Clone(_ => { }));
+    private string DrawImage(string text, bool active, string? value, int? fontSize, string? customPath, byte[]? customBytes, string? icon, bool hasState)
+    {
+        // Custom images keep their original layout, because they were made to sit behind it.
+        using var custom = LoadCustomImage(customBytes, customPath);
+        if (custom != null)
+        {
+            custom.Mutate(ctx =>
+            {
+                ctx.Resize(SIZE, SIZE);
+                DrawText(ctx, text, textFamily, 30, White, HALF, 48);
+                DrawText(ctx, value, textFamily, (fontSize ?? 15) * 2, active ? Amber : White, HALF, 112);
+            });
+            return custom.ToBase64PNG();
+        }
 
-        var width = highResolution ? WIDTH * 2 : WIDTH;
+        if (!hasState && string.IsNullOrEmpty(value) && (icon == "plus" || icon == "minus"))
+        {
+            return GetAdjustImage(text, icon == "plus");
+        }
 
+        var alert = active && icon != null && alertIcons.Contains(icon);
+        var accent = alert ? Amber : Green;
+        var shape = IconLibrary.Get(icon);
+        var hasText = !string.IsNullOrWhiteSpace(text);
+
+        using var img = CreateTile(active, alert);
         img.Mutate(ctx =>
         {
-            ctx.Resize(width, width); // Force image to rescale to our button size, otherwise text gets super small if it is bigger.
-
-            var imgSize = ctx.GetCurrentSize();
-
-            // Calculate scaling for header
-            var smallerDim = imgSize.Width < imgSize.Height ? imgSize.Width : imgSize.Height;
-            var scale = 1f;
-            if (smallerDim != width)
-            {
-                scale = (float)smallerDim / width;
-            }
-            if (highResolution)
-            {
-                scale *= 2;
-            }
-            
-            if (scale != 1)
-            {
-                font = new Font(font, font.Size * scale);
-                valueFont = new Font(valueFont, valueFont.Size * scale);
-            }
-
-            if (!string.IsNullOrWhiteSpace(text))
-            {
-                var size = TextMeasurer.MeasureSize(text, new TextOptions(font));
-                ctx.DrawText(text, font, Color.White, new PointF(imgSize.Width / 2 - size.Width / 2, imgSize.Height / 4));
-            }
-
             if (!string.IsNullOrEmpty(value))
             {
-                var size = TextMeasurer.MeasureSize(value, new TextOptions(valueFont));
-                ctx.DrawText(value, valueFont, active ? Color.Yellow : Color.White, new PointF(imgSize.Width / 2 - size.Width / 2, 64 * scale - size.Height));
+                if (shape != null && hasText)
+                {
+                    // Small icon beside the header, centred as a pair
+                    const float iconSize = 28, gap = 6;
+                    var font = Fit(text, textFamily, 26, MAX_TEXT - iconSize - gap);
+                    var width = TextMeasurer.MeasureAdvance(text, new TextOptions(font)).Width;
+                    var left = HALF - (iconSize + gap + width) / 2;
+                    DrawIcon(ctx, shape, iconSize, active ? accent : Muted, left + iconSize / 2, 34);
+                    DrawText(ctx, text, textFamily, font.Size, active ? accent : White, left + iconSize + gap + width / 2, 34);
+                }
+                else if (shape != null)
+                {
+                    DrawIcon(ctx, shape, 40, active ? accent : Muted, HALF, 34);
+                }
+                else
+                {
+                    DrawText(ctx, text, textFamily, 28, active ? accent : White, HALF, 34);
+                }
+                DrawText(ctx, value, textFamily, fontSize * 2 ?? 46, hasState ? Cyan : White, HALF, 82);
+            }
+            else if (shape != null)
+            {
+                DrawIcon(ctx, shape, hasText ? 62 : 80, active ? accent : Muted, HALF, hasText ? 47 : 64);
+                DrawText(ctx, text, textFamily, 27, active ? accent : White, HALF, 98);
+            }
+            else
+            {
+                DrawText(ctx, text, textFamily, 42, active ? accent : White, HALF, 66);
+            }
+
+            if (hasState)
+            {
+                ctx.Fill(active ? accent : Track, Pill(HALF - 24, 122, 48, 7));
             }
         });
 
+        return img.ToBase64PNG();
+    }
+
+    /// <summary>Key that raises or lowers a value, e.g. HDG +</summary>
+    public string GetAdjustImage(string text, bool increase) => cache.GetOrDraw((text, increase), () => DrawAdjustImage(text, increase));
+
+    private static string DrawAdjustImage(string text, bool increase)
+    {
+        using var img = CreateTile(false);
+        img.Mutate(ctx =>
+        {
+            var hasText = !string.IsNullOrWhiteSpace(text);
+            DrawText(ctx, text, textFamily, 27, Muted, HALF, 36);
+            DrawIcon(ctx, IconLibrary.Get(increase ? "plus" : "minus"), 82, White, HALF, hasText ? 88 : HALF);
+        });
         return img.ToBase64PNG();
     }
 
     /// <returns>Base64 image data</returns>
-    public string GetNumberImage(int number)
+    public string GetNumberImage(int number) => cache.GetOrDraw(number, () => DrawNumberImage(number));
+
+    private static string DrawNumberImage(int number)
     {
-        var font = SystemFonts.CreateFont("Arial", 20, FontStyle.Bold);
-
-        var text = number.ToString();
-        using var img = defaultBackground.Clone(ctx =>
-        {
-            var imgSize = ctx.GetCurrentSize();
-            var size = TextMeasurer.MeasureSize(text, new TextOptions(font));
-            ctx.DrawText(text, font, Color.White, new PointF(imgSize.Width / 2 - size.Width / 2, imgSize.Height / 2 - size.Height / 2));
-        });
-
+        using var img = CreateTile(false);
+        img.Mutate(ctx => DrawText(ctx, number.ToString(), textFamily, 76, White, HALF, HALF));
         return img.ToBase64PNG();
     }
 
     public string GetNavComImage(
-        string type, bool dependant, string value1, string value2, bool showMainOnly = false, 
+        string type, bool dependant, string value1, string value2, bool showMainOnly = false,
         string? imageFilePath = null, byte[]? imageBytes = null,
-        bool highResolution = false)
+        bool highResolution = false) =>
+        cache.GetOrDraw((type, dependant, value1, value2, showMainOnly, CustomImageKey(imageBytes, imageFilePath)), () =>
+            DrawNavComImage(type, dependant, value1, value2, showMainOnly, imageFilePath, imageBytes));
+
+    private static string DrawNavComImage(string type, bool dependant, string value1, string value2, bool showMainOnly, string? imageFilePath, byte[]? imageBytes)
     {
-        var font = SystemFonts.CreateFont("Arial", 17, FontStyle.Regular);
-        var valueFont = SystemFonts.CreateFont("Arial", showMainOnly ? 26 : 15, FontStyle.Regular);
-
-        using var img = GetBackgroundImage(imageBytes, imageFilePath, () => getDefaultBackground(highResolution).Clone(_ => { }));
-
-        var width = highResolution ? WIDTH * 2 : WIDTH;
+        using var custom = LoadCustomImage(imageBytes, imageFilePath);
+        using var img = custom ?? CreateTile(false);
 
         img.Mutate(ctx =>
         {
-            ctx.Resize(width, width); // Force image to rescale to our button size, otherwise text gets super small if it is bigger.
+            if (custom != null) ctx.Resize(SIZE, SIZE);
 
-            var imgSize = ctx.GetCurrentSize();
+            DrawText(ctx, type, textFamily, 25, dependant ? White : Muted, HALF, 28);
 
-            // Calculate scaling for header
-            var smallerDim = imgSize.Width < imgSize.Height ? imgSize.Width : imgSize.Height;
-            var scale = 1f;
-            if (smallerDim != width)
+            var single = showMainOnly || string.IsNullOrWhiteSpace(value1) || string.IsNullOrWhiteSpace(value2);
+            if (single)
             {
-                scale = (float)smallerDim / width;
+                // Transponder, or the entry shown while typing on the numpad
+                var value = string.IsNullOrWhiteSpace(value1) ? value2 : value1;
+                DrawText(ctx, value, textFamily, 46, dependant ? (string.IsNullOrWhiteSpace(value1) ? Cyan : Green) : Muted, HALF, 84);
             }
-            if (highResolution)
+            else
             {
-                scale *= 2;
-            }
-
-            if (scale != 1)
-            {
-                font = new Font(font, font.Size * scale);
-                valueFont = new Font(valueFont, valueFont.Size * scale);
-            }
-
-            if (!string.IsNullOrWhiteSpace(type))
-            {
-                var size = TextMeasurer.MeasureSize(type, new TextOptions(font));
-                Color displayColor = dependant ? Color.White : Color.LightGray;
-                ctx.DrawText(type, font, displayColor, new PointF(imgSize.Width / 2 - size.Width / 2, showMainOnly ? imgSize.Height / 4 : imgSize.Height / 6));
-            }
-
-            if (!string.IsNullOrWhiteSpace(value1))
-            {
-                var size1 = TextMeasurer.MeasureSize(value1, new TextOptions(valueFont));
-                Color displayColor = dependant ? Color.Yellow : Color.LightGray;
-                ctx.DrawText(value1, valueFont, displayColor, new PointF(imgSize.Width / 2 - size1.Width / 2, showMainOnly ? (imgSize.Height / 2) : (imgSize.Height / 6 + imgSize.Height / 4)));
-            }
-            if (!string.IsNullOrWhiteSpace(value2) && !showMainOnly)
-            {
-                var size2 = TextMeasurer.MeasureSize(value2, new TextOptions(valueFont));
-                Color displayColor = dependant ? Color.White : Color.LightGray;
-                ctx.DrawText(value2, valueFont, displayColor, new PointF(imgSize.Width / 2 - size2.Width / 2, imgSize.Height / 6 + imgSize.Height / 4 + size2.Height + 5));
+                DrawText(ctx, value1, textFamily, 34, dependant ? Green : Muted, HALF, 66);
+                ctx.Fill(Track, new RectangleF(20, 87, SIZE - 40, 2));
+                DrawText(ctx, value2, textFamily, 30, dependant ? Cyan : Muted, HALF, 110);
             }
         });
 
@@ -174,98 +226,87 @@ public class ImageLogic : IImageLogic
 
     public string GetHorizonImage(double pitchInDegrees, double rollInDegrees)
     {
-        var pen = new SolidPen(Color.Yellow, 3);
+        // A quarter of a degree of pitch is one pixel, and so is half a degree of roll at the edge of the key
+        var pitch = Math.Round(pitchInDegrees * 4) / 4;
+        var roll = Math.Round(rollInDegrees * 2) / 2;
+        return cache.GetOrDraw((pitch, roll), () => DrawHorizonImage(pitch, roll));
+    }
 
-        using var shiftedRolledHorizon = new Image<Rgba32>(105, 105);
-        shiftedRolledHorizon.Mutate(ctx =>
+    private static string DrawHorizonImage(double pitchInDegrees, double rollInDegrees)
+    {
+        const float pixelsPerDegree = 4;
+        // Positive pitch is nose down in SimConnect, which moves the horizon up.
+        // Keep a sliver of ground or sky in view at extreme attitudes.
+        var offset = (float)Math.Clamp(-pitchInDegrees * pixelsPerDegree, -HALF + 14, HALF - 14);
+        var ladder = (float)(-pitchInDegrees * pixelsPerDegree);
+        var roll = Matrix3x2.CreateRotation((float)(rollInDegrees % 360 * Math.PI / 180), new Vector2(HALF, HALF));
+
+        using var img = new Image<Rgba32>(SIZE, SIZE, Color.Black);
+        img.Mutate(root => root.Clip(Tile(), ctx =>
         {
-            var size = horizon.Size;
-            ctx.DrawImage(horizon, new Point(
-                (int)Math.Round((float)-size.Width / 2 + 52),
-                Math.Clamp((int)Math.Round((float)-size.Height / 2 + 52 - (pitchInDegrees * 2)), -size.Height + 50, 55)
-                ), new GraphicsOptions());
-            ctx.Rotate((float)rollInDegrees);
-        });
+            ctx.Fill(Color.ParseHex("#2F8FD8"));
+            ctx.Fill(Color.ParseHex("#7A4E2B"), new RectangularPolygon(-SIZE, HALF + offset, SIZE * 3, SIZE * 3).Transform(roll));
+            ctx.Fill(White, new RectangularPolygon(-SIZE, HALF + offset - 1.5f, SIZE * 3, 3).Transform(roll));
 
-        using var img = new Image<Rgba32>(WIDTH, WIDTH);
-        img.Mutate(ctx =>
-        {
-            var size = shiftedRolledHorizon.Size;
-            ctx.DrawImage(shiftedRolledHorizon, new Point(
-                (int)Math.Round((float)-size.Width / 2 + HALF_WIDTH),
-                (int)Math.Round((float)-size.Height / 2 + HALF_WIDTH)
-                ), new GraphicsOptions());
+            for (var degrees = -30; degrees <= 30; degrees += 5)
+            {
+                var y = HALF + ladder - degrees * pixelsPerDegree;
+                if (degrees == 0 || Math.Abs(y - HALF) > 50) continue;
+                var width = degrees % 10 == 0 ? 44 : 22;
+                ctx.Fill(White.WithAlpha(0.85f), new RectangularPolygon(HALF - width / 2f, y - 1, width, 2.5f).Transform(roll));
+            }
 
-            // Draw bug
-            PointF[] leftLine = { new PointF(6, 36), new PointF(26, 36) };
-            PointF[] rightLine = { new PointF(46, 36), new PointF(66, 36) };
-            PointF[] bottomLine = { new PointF(36, 41), new PointF(36, 51) };
-            ctx.DrawLine(pen, leftLine);
-            ctx.DrawLine(pen, rightLine);
-            ctx.DrawLine(pen, bottomLine);
-        });
+            // Roll pointer against a fixed mark
+            ctx.Fill(White, new Polygon(new LinearLineSegment(new PointF(HALF, 22), new PointF(HALF - 8, 35), new PointF(HALF + 8, 35))).Transform(roll));
+            ctx.Fill(Amber, new Polygon(new LinearLineSegment(new PointF(HALF, 20), new PointF(HALF - 8, 7), new PointF(HALF + 8, 7))));
+
+            // Aircraft symbol
+            ctx.Fill(Color.Black, Pill(16, HALF - 5.5f, 42, 11));
+            ctx.Fill(Color.Black, Pill(SIZE - 58, HALF - 5.5f, 42, 11));
+            ctx.Fill(Color.Black, new EllipsePolygon(HALF, HALF, 8));
+            ctx.Fill(Amber, Pill(18, HALF - 3.5f, 38, 7));
+            ctx.Fill(Amber, Pill(SIZE - 56, HALF - 3.5f, 38, 7));
+            ctx.Fill(Amber, new EllipsePolygon(HALF, HALF, 6));
+        }));
 
         return img.ToBase64PNG();
     }
 
     public string GetWindImage(double windDirectionInDegrees, double windVelocity, double headingInDegrees, bool relative)
     {
-        var fontDegree = SystemFonts.CreateFont("Arial", 16, FontStyle.Regular);
-        var fontStrength = SystemFonts.CreateFont("Arial", 16, FontStyle.Regular);
+        var direction = ((int)Math.Round(windDirectionInDegrees) % 360 + 360) % 360;
+        // Two degrees moves the tip of the arrow by one pixel
+        var angle = Math.Round((relative ? windDirectionInDegrees - headingInDegrees : windDirectionInDegrees) / 2) * 2;
+        var speed = Convert.ToInt32(windVelocity).ToString();
+        return cache.GetOrDraw((direction, angle, speed, relative), () => DrawWindImage(direction, angle, speed, relative));
+    }
 
-        int intDir = Convert.ToInt32(windDirectionInDegrees);
-        int intVel = Convert.ToInt32(windVelocity);
-        int intHdg = Convert.ToInt32(headingInDegrees);
-        string txtDir = intDir.ToString();
-
-        if (relative)
-        {
-            intDir = intDir - intHdg;
-        }
-
-        using var rotatedImg = windImage.Clone(ctx =>
-        {
-            // Rotate
-            ctx.Rotate((float)intDir);
-        });
-
-        using var img = new Image<Rgba32>(WIDTH, WIDTH);
+    private static string DrawWindImage(int direction, double angle, string speed, bool relative)
+    {
+        using var img = CreateTile(false);
         img.Mutate(ctx =>
         {
-            var size = rotatedImg.Size;
-            ctx.DrawImage(rotatedImg, new Point(
-                (int)Math.Round((float)-size.Width / 2 + HALF_WIDTH),
-                (int)Math.Round((float)-size.Height / 2 + HALF_WIDTH)
-                ), new GraphicsOptions());
+            // Text down the left, so it never sits under the arrow
+            DrawText(ctx, speed, textFamily, 46, White, 38, 40, 54);
+            DrawText(ctx, "KT", textFamily, 22, Muted, 40, 74);
+            DrawText(ctx, direction.ToString("000") + "°", textFamily, 30, Cyan, 44, 112, 76);
 
-            FontRectangle fsize = new FontRectangle(0, 0, 0, 0);
-            fsize = TextMeasurer.MeasureSize(txtDir, new TextOptions(fontDegree));
-            ctx.DrawText(txtDir + "°", fontDegree, Color.Yellow, new PointF(HALF_WIDTH - fsize.Width / 2, 53));
-
-            string text = intVel.ToString() + " kt";
-            fsize = TextMeasurer.MeasureSize(text, new TextOptions(fontStrength));
-            ctx.DrawText(text, fontStrength, Color.Cyan, new PointF(HALF_WIDTH - fsize.Width / 2, 0));
-
-
-            var pen = new SolidPen(Color.Cyan, 4);
-            var penSmall = new SolidPen(Color.Cyan, 3);
+            var centre = new Vector2(104, 52);
+            ctx.Draw(Track, 4, new EllipsePolygon(centre.X, centre.Y, 30));
+            // Points the way the wind is blowing: a north wind points down
+            var arrow = new Polygon(new LinearLineSegment(
+                new PointF(centre.X, centre.Y + 26), new PointF(centre.X - 16, centre.Y - 20),
+                new PointF(centre.X, centre.Y - 10), new PointF(centre.X + 16, centre.Y - 20)));
+            ctx.Fill(Cyan, arrow.Transform(Matrix3x2.CreateRotation((float)(angle * Math.PI / 180), centre)));
 
             if (relative)
             {
-                PointF[] wingLine = { new PointF(1, 59), new PointF(17, 59) };
-                PointF[] middleLine = { new PointF(9, 54), new PointF(9, 68) };
-                PointF[] rudderLine = { new PointF(5, 67), new PointF(13, 67) };
-                ctx.DrawLine(pen, middleLine);
-                ctx.DrawLine(pen, wingLine);
-                ctx.DrawLine(penSmall, rudderLine);
+                DrawIcon(ctx, IconLibrary.Get("c152"), 26, Muted, 108, 112);
             }
             else
             {
-                text = "N";
-                fsize = TextMeasurer.MeasureSize(text, new TextOptions(fontDegree));
-                ctx.DrawText(text, fontDegree, Color.Cyan, new PointF(3, 53));
+                DrawText(ctx, "N", textFamily, 22, Muted, 108, 112);
             }
-
         });
 
         return img.ToBase64PNG();
@@ -273,55 +314,32 @@ public class ImageLogic : IImageLogic
 
     public string GetGenericGaugeImage(string text, double value, double min, double max, int? fontSize, string valueFormat, string? subValueText = null)
     {
-        var valueFont = SystemFonts.CreateFont("Arial", fontSize ?? 22, FontStyle.Regular);
-        var titleFont = SystemFonts.CreateFont("Arial", 13, FontStyle.Regular);
-        var pen = new SolidPen(Color.DarkRed, 5);
         var range = max - min;
+        if (range <= 0) range = 1;
+        var ratio = (float)Math.Clamp((value - min) / range, 0, 1);
+        if (float.IsNaN(ratio)) ratio = 0;
+        var over = value > max;
 
-        if (range <= 0)
+        // The arc is about 264 pixels long, so finer steps than that cannot be seen
+        ratio = MathF.Round(ratio * 264) / 264;
+        var valueText = value.ToString(valueFormat);
+        return cache.GetOrDraw((text, valueText, ratio, over, fontSize, subValueText), () => DrawGaugeImage(text, valueText, ratio, over, fontSize, subValueText));
+    }
+
+    private static string DrawGaugeImage(string text, string valueText, float ratio, bool over, int? fontSize, string? subValueText)
+    {
+        const float start = 135, sweep = 270, radius = 56;
+
+        using var img = CreateTile(false);
+        img.Mutate(ctx =>
         {
-            range = 1;
-        }
+            DrawArc(ctx, Track, radius, start, sweep);
+            if (ratio > 0.004f) DrawArc(ctx, over ? Red : Cyan, radius, start, sweep * ratio);
 
-        using var img = gaugeImage.Clone(ctx =>
-        {
-            double angleOffset = Math.PI * -1.25;
-            var ratio = (value - min) / range;
-            if (ratio < 0) ratio = 0;
-            if (ratio > 1) ratio = 1;
-            double angle = Math.PI * ratio + angleOffset;
-
-            var startPoint = new PointF(HALF_WIDTH, HALF_WIDTH);
-            var middlePoint = new PointF(
-                (float)((HALF_WIDTH - 16) * Math.Cos(angle)),
-                (float)((HALF_WIDTH - 16) * Math.Sin(angle))
-                );
-
-            var endPoint = new PointF(
-                (float)(HALF_WIDTH * Math.Cos(angle)),
-                (float)(HALF_WIDTH * Math.Sin(angle))
-                );
-
-            PointF[] needle = { startPoint + middlePoint, startPoint + endPoint };
-
-            ctx.DrawLine(pen, needle);
-
-            FontRectangle titleSize = new FontRectangle(0, 0, 0, 0);
-            if (!string.IsNullOrWhiteSpace(text))
-            {
-                titleSize = TextMeasurer.MeasureSize(text, new TextOptions(titleFont));
-                ctx.DrawText(text, titleFont, Color.White, new PointF(HALF_WIDTH - titleSize.Width / 2, 46));
-            }
-
-            var valueText = value.ToString(valueFormat);
-            var valueSize = TextMeasurer.MeasureSize(valueText, new TextOptions(valueFont));
-            var textColor = value > max ? Color.Red : Color.White;
-            ctx.DrawText(valueText, valueFont, textColor, new PointF(18, 46 - 4 - valueSize.Height));
-
-            if (!string.IsNullOrWhiteSpace(subValueText))
-            {
-                ctx.DrawText(subValueText, titleFont, textColor, new PointF(20, 46 + 3 + titleSize.Height));
-            }
+            var hasSub = !string.IsNullOrWhiteSpace(subValueText);
+            DrawText(ctx, valueText, textFamily, fontSize * 2 ?? 42, over ? Red : White, HALF, hasSub ? 58 : 70, 88);
+            if (hasSub) DrawText(ctx, subValueText, textFamily, 24, Muted, HALF, 88, 74);
+            DrawText(ctx, text, textFamily, 25, Muted, HALF, 122, 76);
         });
 
         return img.ToBase64PNG();
@@ -329,152 +347,202 @@ public class ImageLogic : IImageLogic
 
     public string GetCustomGaugeImage(string textTop, string textBottom, double valueTop, double valueBottom, double min, double max, string valueFormat, bool horizontal, string[] splitGauge, int chartWidth, float chevronSize, bool displayAbsoluteValue, bool hideHeaderTop, bool hideHeaderBottom)
     {
-        var font = SystemFonts.CreateFont("Arial", 25, FontStyle.Regular);
-        var titleFont = SystemFonts.CreateFont("Arial", 15, FontStyle.Regular);
-
         if (max < min)
         {
             // Swap max and min
-            var temp = max; max = min; min = temp;
+            (min, max) = (max, min);
         }
 
         var range = max - min;
         range = range == 0 ? 1 : range;
 
-        using var img = defaultBackground.Clone(ctx =>
+        // The bar is 112 pixels long, so a pointer has that many places to be
+        double Place(double value) => Math.Round(Math.Clamp((value - min) / range, 0, 1) * 112);
+        string Text(double value) => (displayAbsoluteValue ? Math.Abs(value) : value).ToString(valueFormat);
+        var look = (textTop, textBottom, Text(valueTop), Text(valueBottom), Place(valueTop), Place(valueBottom), InRange(valueTop), InRange(valueBottom));
+        return cache.GetOrDraw((look, horizontal, string.Join(',', splitGauge), chartWidth, chevronSize, hideHeaderTop, hideHeaderBottom), Draw);
+
+        bool InRange(double value) => value >= min && value <= max;
+
+        string Draw()
         {
-            ctx.Draw(new SolidPen(Color.Black, 100), new RectangleF(0, 0, WIDTH, WIDTH));
-            int width_margin = 10;
-            int img_width = WIDTH - (width_margin * 2);
+        using var img = CreateTile(false);
+        img.Mutate(ctx =>
+        {
+            const float left = 16, width = SIZE - left * 2;
+            var height = Math.Clamp(chartWidth, 4, 20);
 
             //0 = critical : Red
             //1 = warning : Yellow
             //2 = nominal : Green
-            //3 = superb : No Color
-            Color[] colors = { Color.Red, Color.Yellow, Color.Green };
-            PointF previousWidth = new PointF(width_margin, HALF_WIDTH);
-            int colorSentinel = 0;
+            Color[] colors = [Red, Amber, Green];
+            var x = left;
+            var colorSentinel = 0;
 
+            ctx.Fill(Track, new RectangleF(left, HALF - height / 2f, width, height));
             foreach (var pct in splitGauge)
             {
-                string[] split = pct.Split(':');
-                if (float.TryParse(split[0], out float critFloatWidth) && colors.Length > colorSentinel)
+                var split = pct.Split(':');
+                if (!float.TryParse(split[0], out var percent)) continue;
+
+                Color? color = null;
+                if (split.Length > 1 && split[1] != string.Empty)
                 {
-                    PointF stepWidth = previousWidth + new SizeF(critFloatWidth / 100f * img_width, 0);
-
-                    Color? color = null;
-                    if (split.Length > 1 && split[1] != string.Empty)
-                    {
-                        System.Drawing.Color temp = System.Drawing.Color.FromName(split[1]);
-                        color = Color.FromRgb(temp.R, temp.G, temp.B);
-                    }
-                    else if (colors.Length > colorSentinel)
-                    {
-                        color = colors[colorSentinel];
-                        colorSentinel += 1;
-                    }
-
-                    if (color != null)
-                    {
-                        var shift = new SizeF(0, chartWidth / 2f);
-                        ctx.FillPolygon(
-                            color.Value,
-                            previousWidth - shift,
-                            previousWidth + shift,
-                            stepWidth + shift,
-                            stepWidth - shift
-                        );
-                    }
-
-                    previousWidth = stepWidth;
+                    color = GetNamedColor(split[1]);
                 }
+                else if (colorSentinel < colors.Length)
+                {
+                    color = colors[colorSentinel++];
+                }
+
+                var step = Math.Min(percent / 100f * width, left + width - x);
+                if (step <= 0) continue;
+                if (color != null) ctx.Fill(color.Value, new RectangleF(x, HALF - height / 2f, step, height));
+                x += step;
             }
 
-            //topValue
-            var ratio = (valueTop - min) / range;
-            var valueTopText = (displayAbsoluteValue ? Math.Abs(valueTop) : valueTop).ToString(valueFormat);
-            DrawCustomGauge(true, textTop, valueTopText, (float)ratio, img_width, chevronSize, width_margin, chartWidth, (float)min, (float)max, ctx, hideHeaderTop);
+            DrawPointer(ctx, true, textTop, valueTop, hideHeaderTop);
+            DrawPointer(ctx, false, textBottom, valueBottom, hideHeaderBottom);
 
-            //bottomValue
-            ratio = (valueBottom - min) / range;
-            var valueBottomText = (displayAbsoluteValue ? Math.Abs(valueBottom) : valueBottom).ToString(valueFormat);
-            DrawCustomGauge(false, textBottom, valueBottomText, (float)ratio, img_width, chevronSize, width_margin, chartWidth, (float)min, (float)max, ctx, hideHeaderBottom);
+            void DrawPointer(IImageProcessingContext ctx, bool top, string label, double value, bool hideHeader)
+            {
+                if (string.IsNullOrEmpty(label)) return;
+                var inRange = InRange(value);
+                if (hideHeader && !inRange) return;
+
+                var ratio = (float)Math.Clamp((value - min) / range, 0, 1);
+                if (float.IsNaN(ratio)) ratio = 0;
+                var px = left + ratio * width;
+                var direction = top ? -1 : 1;
+                var tip = HALF + direction * (height / 2f - 2);
+                var size = 7 + Math.Clamp(chevronSize, 1, 6);
+                ctx.Fill(White, new Polygon(new LinearLineSegment(
+                    new PointF(px, tip),
+                    new PointF(px - size, tip + direction * size * 1.6f),
+                    new PointF(px + size, tip + direction * size * 1.6f))));
+
+                var y = HALF + direction * 48;
+                var text = Text(value);
+                if (string.IsNullOrWhiteSpace(label))
+                {
+                    DrawText(ctx, text, textFamily, 32, inRange ? White : Red, HALF, y);
+                }
+                else
+                {
+                    DrawText(ctx, label.Trim(), textFamily, 25, Muted, 32, y, 36);
+                    DrawText(ctx, text, textFamily, 32, inRange ? White : Red, 92, y, 78);
+                }
+            }
 
             if (!horizontal) ctx.Rotate(-90);
         });
 
         return img.ToBase64PNG();
+        }
     }
 
-    private Image getDefaultActiveBackground(bool highResolution) => highResolution ? defaultActiveBackgroundHighResolution : defaultActiveBackground;
-    private Image getDefaultBackground(bool highResolution) => highResolution ? defaultBackgroundHighResolution : defaultBackground;
+    #region Drawing
 
-    private Image GetBackgroundImage(byte[]? imageBytes, string? imageFilePath, Func<Image> imageDefaultFactory)
+    private static readonly DrawingOptions filled = new() { ShapeOptions = new ShapeOptions { IntersectionRule = IntersectionRule.NonZero } };
+
+    private static IPath Tile() => RoundedRectangle(2, 2, SIZE - 4, SIZE - 4, 22);
+
+    private static readonly Image<Rgba32> offTile = DrawTile(false, false), onTile = DrawTile(true, false), alertTile = DrawTile(true, true);
+
+    private static Image<Rgba32> CreateTile(bool active, bool alert = false) => (!active ? offTile : alert ? alertTile : onTile).Clone();
+
+    private static Image<Rgba32> DrawTile(bool active, bool alert)
     {
-        if (imageBytes != null && imageBytes.Length > 0)
-        {
-            try
-            {
-                return Image.Load(imageBytes);
-            }
-            catch (ImageFormatException)
-            {
-                // Let it fall through to default image
-                // TODO: maybe show a warning background
-            }
-        }
-        else if (!string.IsNullOrEmpty(imageFilePath) && File.Exists(imageFilePath))
-        {
-            try
-            {
-                return Image.Load(imageFilePath);
-            }
-            catch (ImageFormatException)
-            {
-                // Let it fall through to default image
-                // TODO: maybe show a warning background
-            }
-        }
-
-        return imageDefaultFactory();
+        var img = new Image<Rgba32>(SIZE, SIZE, Color.Black);
+        var top = !active ? TileTop : alert ? AlertTop : ActiveTop;
+        var bottom = !active ? TileBottom : alert ? AlertBottom : ActiveBottom;
+        var brush = new LinearGradientBrush(new PointF(0, 0), new PointF(0, SIZE), GradientRepetitionMode.None,
+            new ColorStop(0, top), new ColorStop(1, bottom));
+        img.Mutate(ctx => ctx.Fill(brush, Tile()));
+        return img;
     }
 
-    private void DrawCustomGauge(bool top, string labelText, string value, float ratio, int img_width, float chevronSize, float width_margin, float chart_width, float min, float max, IImageProcessingContext ctx, bool hideHeader)
+    private static IPath Pill(float x, float y, float width, float height) => RoundedRectangle(x, y, width, height, height / 2);
+
+    private static IPath RoundedRectangle(float x, float y, float width, float height, float radius)
     {
-        float.TryParse(value, out float floatValue);
-        bool missingHeaderLabel = (labelText?.Length ?? 0) == 0;
-        bool writeValueHeaderAndChevron = !hideHeader || (floatValue >= min && floatValue <= max);
+        var builder = new PathBuilder();
+        builder.AddArc(new PointF(x + radius, y + radius), radius, radius, 0, 180, 90);
+        builder.AddArc(new PointF(x + width - radius, y + radius), radius, radius, 0, 270, 90);
+        builder.AddArc(new PointF(x + width - radius, y + height - radius), radius, radius, 0, 0, 90);
+        builder.AddArc(new PointF(x + radius, y + height - radius), radius, radius, 0, 90, 90);
+        builder.CloseFigure();
+        return builder.Build();
+    }
 
-        if (writeValueHeaderAndChevron && !missingHeaderLabel)
+    private static void DrawArc(IImageProcessingContext ctx, Color color, float radius, float start, float sweep)
+    {
+        var arc = new PathBuilder().AddArc(new PointF(HALF, HALF), radius, radius, 0, start, sweep).Build();
+        ctx.Draw(new SolidPen(new PenOptions(color, 11) { EndCapStyle = EndCapStyle.Round }), arc);
+    }
+
+    private static void DrawIcon(IImageProcessingContext ctx, IPath? icon, float size, Color color, float x, float y)
+    {
+        if (icon == null) return;
+        var matrix = Matrix3x2.CreateScale(size / 24f) * Matrix3x2.CreateTranslation(x - size / 2, y - size / 2);
+        ctx.Fill(filled, color, icon.Transform(matrix));
+    }
+
+    /// <summary>Largest font up to the given size that keeps the text inside the width</summary>
+    private static Font Fit(string text, FontFamily family, float size, float maxWidth)
+    {
+        var font = family.CreateFont(size, FontStyle.Bold);
+        var width = TextMeasurer.MeasureAdvance(text, new TextOptions(font)).Width;
+        return width <= maxWidth ? font : family.CreateFont(size * maxWidth / width, FontStyle.Bold);
+    }
+
+    private static void DrawText(IImageProcessingContext ctx, string? text, FontFamily family, float size, Color color, float x, float y, float maxWidth = MAX_TEXT)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        var font = Fit(text, family, size, maxWidth);
+        // Filling the outlines gives the same letters as DrawText in less than half the time
+        ctx.Fill(filled, color, TextBuilder.GenerateGlyphs(text, new TextOptions(font)
         {
-            var pen = new SolidPen(Color.White, chevronSize + 1);
+            Origin = new PointF(x, y),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        }));
+    }
 
-            var arrowStartX = (ratio * img_width) + width_margin;
-            var arrowStartY = (HALF_WIDTH - ((chart_width / 2) * (top ? 1 : -1)));
-            var arrowAddY = arrowStartY - ((chevronSize * 2) * (top ? 1 : -1));
-
-            var startPoint = new PointF(arrowStartX, arrowStartY);
-            var right = new PointF(arrowStartX + chevronSize, arrowAddY);
-            var left = new PointF(arrowStartX - chevronSize, arrowAddY);
-
-            PointF[] needle = { startPoint, right, left, startPoint };
-
-            var valueText = value.ToString();
-            var textColor = (floatValue > max || floatValue < min) ? Color.Red : Color.White;
-            var font = SystemFonts.CreateFont("Arial", chevronSize * 4, FontStyle.Regular);
-
-            var size = TextMeasurer.MeasureSize(valueText, new TextOptions(font));
-            float adjustY = top ? Math.Abs(-5 - size.Height) : 5;
-            arrowAddY = top ? arrowAddY - adjustY : arrowAddY + adjustY;
-            var valuePoint = new PointF(HALF_WIDTH - size.Width / 2, arrowAddY);
-            ctx.DrawText(valueText, font, textColor, valuePoint);
-
-            ctx.DrawPolygon(pen, needle);
-            var text = !string.IsNullOrEmpty(labelText) ? labelText[0].ToString() : string.Empty;
-            size = TextMeasurer.MeasureSize(text, new TextOptions(SystemFonts.CreateFont("Arial", chevronSize * 3, FontStyle.Regular)));
-            startPoint.Y -= top ? size.Height : 0;
-            startPoint.X -= size.Width / 2;
-            ctx.DrawText(text, SystemFonts.CreateFont("Arial", chevronSize * 3, FontStyle.Regular), Color.Black, startPoint);
+    private static Color GetNamedColor(string name)
+    {
+        switch (name.Trim().ToLowerInvariant())
+        {
+            case "red": return Red;
+            case "yellow": return Amber;
+            case "green": return Green;
+            default:
+                var color = System.Drawing.Color.FromName(name.Trim());
+                return Color.FromRgb(color.R, color.G, color.B);
         }
     }
+
+    /// <summary>Changes when the picture does, including when a linked file is saved again</summary>
+    private static string? CustomImageKey(byte[]? imageBytes, string? imageFilePath)
+    {
+        if (imageBytes != null && imageBytes.Length > 0) return Convert.ToHexString(SHA1.HashData(imageBytes));
+        if (string.IsNullOrEmpty(imageFilePath) || !File.Exists(imageFilePath)) return null;
+        return imageFilePath + File.GetLastWriteTimeUtc(imageFilePath).Ticks;
+    }
+
+    private static Image? LoadCustomImage(byte[]? imageBytes, string? imageFilePath)
+    {
+        try
+        {
+            if (imageBytes != null && imageBytes.Length > 0) return Image.Load(imageBytes);
+            if (!string.IsNullOrEmpty(imageFilePath) && File.Exists(imageFilePath)) return Image.Load(imageFilePath);
+        }
+        catch (ImageFormatException)
+        {
+            // Let it fall through to the drawn button
+        }
+        return null;
+    }
+
+    #endregion
 }
