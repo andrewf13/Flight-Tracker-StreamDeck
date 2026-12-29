@@ -1,6 +1,6 @@
 # Ideas for the next version (December 2026)
 
-Drawings only. None of this is built, and the numbers and frequencies are made up.
+Drawings from before the work started. The runway across the 15-key deck is built (version 0.58). The rest is not, and the numbers and frequencies are made up.
 
 | | |
 |---|---|
