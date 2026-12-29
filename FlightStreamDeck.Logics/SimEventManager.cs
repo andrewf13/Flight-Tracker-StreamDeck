@@ -48,7 +48,8 @@ public class SimEventManager : IEventRegistrar, IEventDispatcher
                         }
                         else
                         {
-                            logger.LogWarning("Event {eventName} cannot be registered to enum {eventEnum}!", eventName, (int)eventEnum);
+                            // The sim is not running yet. ReInitializeEvents registers it when it starts.
+                            logger.LogInformation("Event {eventName} waits for the sim as enum {eventEnum}.", eventName, (int)eventEnum);
                             return (eventEnum, true);
                         }
                     },

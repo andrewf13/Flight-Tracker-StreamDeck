@@ -181,6 +181,9 @@ public class GenericGaugeAction : BaseAction<GenericGaugeSettings>
         {
             currentMaxValue = max;
         }
+        // A limit that is a variable is only known once the sim runs. Draw something until then.
+        currentMinValue ??= 0;
+        currentMaxValue ??= 100;
 
         if (int.TryParse(settings.ValuePrecision, out int decimals))
         {
@@ -243,13 +246,14 @@ public class GenericGaugeAction : BaseAction<GenericGaugeSettings>
         isUpdated |= SetFromGenericValueStatus(values, displayValue, ref currentValue);
         isUpdated |= SetFromGenericValueStatus(values, displayValueBottom, ref currentValueBottom);
         isUpdated |= SetFromGenericValueStatus(values, subDisplayValue, ref currentSubValue);
-        double min = 0;
+        // A limit read from the sim hardly ever moves, so only a real change draws the key again
+        double min = currentMinValue ?? 0;
         if (SetFromGenericValueStatus(values, minValue, ref min))
         {
             currentMinValue = min;
             isUpdated = true;
         }
-        double max = 0;
+        double max = currentMaxValue ?? 0;
         if (SetFromGenericValueStatus(values, maxValue, ref max))
         {
             currentMaxValue = max;
