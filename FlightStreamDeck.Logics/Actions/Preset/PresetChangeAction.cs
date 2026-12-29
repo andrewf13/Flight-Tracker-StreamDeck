@@ -11,14 +11,18 @@ namespace FlightStreamDeck.Logics.Actions;
 [StreamDeckAction("tech.flighttracker.streamdeck.preset.increase")]
 public class ValueIncreaseAction : PresetChangeAction
 {
-    public ValueIncreaseAction(ILogger<ValueIncreaseAction> logger, IFlightConnector flightConnector, IEventRegistrar eventRegistrar, IEventDispatcher eventDispatcher, PresetLogicFactory logicFactory, RegistrationParameters registrationParameters)
-        : base(logger, flightConnector, eventRegistrar, eventDispatcher, logicFactory, registrationParameters) { }
+    public ValueIncreaseAction(ILogger<ValueIncreaseAction> logger, IFlightConnector flightConnector, IImageLogic imageLogic, IEventRegistrar eventRegistrar, IEventDispatcher eventDispatcher, PresetLogicFactory logicFactory, RegistrationParameters registrationParameters)
+        : base(logger, flightConnector, imageLogic, eventRegistrar, eventDispatcher, logicFactory, registrationParameters) { }
+
+    protected override bool IsIncrease => true;
 }
 [StreamDeckAction("tech.flighttracker.streamdeck.preset.decrease")]
 public class ValueDecreaseAction : PresetChangeAction
 {
-    public ValueDecreaseAction(ILogger<ValueDecreaseAction> logger, IFlightConnector flightConnector, IEventRegistrar eventRegistrar, IEventDispatcher eventDispatcher, PresetLogicFactory logicFactory, RegistrationParameters registrationParameters)
-        : base(logger, flightConnector, eventRegistrar, eventDispatcher, logicFactory, registrationParameters) { }
+    public ValueDecreaseAction(ILogger<ValueDecreaseAction> logger, IFlightConnector flightConnector, IImageLogic imageLogic, IEventRegistrar eventRegistrar, IEventDispatcher eventDispatcher, PresetLogicFactory logicFactory, RegistrationParameters registrationParameters)
+        : base(logger, flightConnector, imageLogic, eventRegistrar, eventDispatcher, logicFactory, registrationParameters) { }
+
+    protected override bool IsIncrease => false;
 }
 
 #endregion
@@ -32,6 +36,7 @@ public abstract class PresetChangeAction : BaseAction<ValueChangeSettings>
 {
     private readonly ILogger logger;
     private readonly IFlightConnector flightConnector;
+    private readonly IImageLogic imageLogic;
     private readonly IEventDispatcher eventDispatcher;
     private readonly PresetLogicFactory logicFactory;
     private Timer timer;
@@ -45,6 +50,7 @@ public abstract class PresetChangeAction : BaseAction<ValueChangeSettings>
     public PresetChangeAction(
         ILogger logger,
         IFlightConnector flightConnector,
+        IImageLogic imageLogic,
         IEventRegistrar eventRegistrar,
         IEventDispatcher eventDispatcher,
         PresetLogicFactory logicFactory,
@@ -53,6 +59,7 @@ public abstract class PresetChangeAction : BaseAction<ValueChangeSettings>
     {
         this.logger = logger;
         this.flightConnector = flightConnector;
+        this.imageLogic = imageLogic;
         this.eventDispatcher = eventDispatcher;
         this.logicFactory = logicFactory;
         timer = new Timer { Interval = 400 };
@@ -184,7 +191,9 @@ public abstract class PresetChangeAction : BaseAction<ValueChangeSettings>
 
     protected override async Task OnWillAppear(ActionEventArgs<AppearancePayload> args)
     {
+        await base.OnWillAppear(args);
         await InitializeSettingsAsync(args.Payload.GetSettings<ValueChangeSettings>());
+        await UpdateImageAsync();
         status = null;
         this.flightConnector.AircraftStatusUpdated += FlightConnector_AircraftStatusUpdated;
     }
@@ -200,7 +209,24 @@ public abstract class PresetChangeAction : BaseAction<ValueChangeSettings>
     {
         await InitializeSettingsAsync(args.Payload.ToObject<ValueChangeSettings>());
         this.logic = logicFactory.Create(settings?.Type);
+        await UpdateImageAsync();
     }
+
+    protected abstract bool IsIncrease { get; }
+
+    private Task UpdateImageAsync() => SetImageSafeAsync(imageLogic.GetAdjustImage(settings?.Type switch
+    {
+        PresetFunctions.Heading => "HDG",
+        PresetFunctions.Altitude => "ALT",
+        PresetFunctions.VerticalSpeed => "VS",
+        PresetFunctions.AirSpeed => "SPD",
+        PresetFunctions.VerticalSpeedAirSpeed => "VS/SPD",
+        PresetFunctions.VOR1 => "OBS1",
+        PresetFunctions.VOR2 => "OBS2",
+        PresetFunctions.ADF => "ADF",
+        PresetFunctions.QNH => "BARO",
+        _ => ""
+    }, IsIncrease));
 
     private void ChangeVerticalSpeed(int value, int sign)
     {

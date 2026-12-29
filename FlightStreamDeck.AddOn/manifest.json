@@ -140,7 +140,7 @@
       "Name": "Enter",
       "States": [
         {
-          "Image": "Images/button",
+          "Image": "Images/key_enter",
           "Title": "Enter",
           "TitleAlignment": "middle",
           "FontSize": "12"
@@ -156,7 +156,7 @@
       "Name": "Transfer",
       "States": [
         {
-          "Image": "Images/button",
+          "Image": "Images/key_transfer",
           "Title": "Xfer",
           "TitleAlignment": "middle",
           "FontSize": "12"
@@ -172,7 +172,7 @@
       "Name": "Cancel",
       "States": [
         {
-          "Image": "Images/button",
+          "Image": "Images/key_cancel",
           "Title": "Cancel",
           "TitleAlignment": "middle",
           "FontSize": "12"
@@ -429,7 +429,7 @@
   "Name": "Flight Tracker",
   "Icon": "Images/aircraft",
   "URL": "https://github.com/nguyenquyhy/Flight-Tracker-StreamDeck",
-  "Version": "0.54",
+  "Version": "0.55",
   "OS": [
     {
       "Platform": "windows",

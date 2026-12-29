@@ -18,6 +18,7 @@ public abstract class BaseAction<TSettings>(RegistrationParameters registrationP
     {
         await base.OnWillAppear(args);
 
+        lastImage = null;
         device = registrationParameters.Info.Devices.FirstOrDefault(o => o.Id == args.Device);
     }
 
@@ -37,11 +38,18 @@ public abstract class BaseAction<TSettings>(RegistrationParameters registrationP
         }
     }
 
+    private string? lastImage = null;
+
     public async Task SetImageSafeAsync(string base64Image)
     {
+        // Values such as altitude change many times a second by less than the key shows.
+        // Skip those, so Stream Deck only gets a picture that looks different.
+        if (base64Image == lastImage) return;
+
         try
         {
             await SetImageAsync(base64Image);
+            lastImage = base64Image;
         }
         catch (SocketException)
         {

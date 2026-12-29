@@ -49,6 +49,9 @@ public class GenericToggleSettings
     public string? ImageOff_base64 { get; set; }
     [JsonProperty(nameof(FontSize))]
     public string? FontSize { get; set; }
+    /// <summary>Name from IconLibrary. Empty picks one from the event and variables, "none" hides it.</summary>
+    [JsonProperty(nameof(Icon))]
+    public string? Icon { get; set; }
 }
 
 [StreamDeckAction("tech.flighttracker.streamdeck.generic.toggle")]
@@ -404,12 +407,18 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
                 currentValueTime :
                 (displayVariable != null && currentValue.HasValue) ? currentValue.Value.ToString("F" + displayVariable.variableName.GetDecimals(customDecimals)) : "";
 
+            var icon = string.IsNullOrWhiteSpace(settings.Icon)
+                ? IconLibrary.Guess(settings.ToggleValue, settings.FeedbackValue, settings.DisplayValue, settings.HoldValue)
+                : settings.Icon;
+
             var image = imageLogic.GetImage(settings.Header, currentStatus,
                 value: valueToShow,
                 fontSize: fontSize,
                 imageOnFilePath: settings.ImageOn, imageOnBytes: imageOnBytes,
                 imageOffFilePath: settings.ImageOff, imageOffBytes: imageOffBytes,
-                highResolution: device.IsHighResolution()
+                highResolution: device.IsHighResolution(),
+                icon: icon,
+                hasState: !string.IsNullOrWhiteSpace(settings.FeedbackValue)
             );
 
             await SetImageSafeAsync(image);

@@ -55,6 +55,91 @@
         <div id="simpleFields">
             <div class="sdpi-heading">More Settings</div>
             <div class="sdpi-item" type="field">
+                <div class="sdpi-item-label">Icon</div>
+                <select class="sdpi-item-value select" id="Icon">
+                    <option value="" selected>Automatic</option>
+                    <option value="none">No icon</option>
+                    <option value="alternator">alternator</option>
+                    <option value="altitude">altitude</option>
+                    <option value="ap">ap</option>
+                    <option value="approach">approach</option>
+                    <option value="avionics">avionics</option>
+                    <option value="back">back</option>
+                    <option value="baro">baro</option>
+                    <option value="battery">battery</option>
+                    <option value="beacon">beacon</option>
+                    <option value="brake">brake</option>
+                    <option value="c152">c152</option>
+                    <option value="cabin">cabin</option>
+                    <option value="camera">camera</option>
+                    <option value="carbheat">carbheat</option>
+                    <option value="caution">caution</option>
+                    <option value="clock">clock</option>
+                    <option value="deice">deice</option>
+                    <option value="door">door</option>
+                    <option value="engine">engine</option>
+                    <option value="fd">fd</option>
+                    <option value="flaps">flaps</option>
+                    <option value="flapsdown">flapsdown</option>
+                    <option value="flapsup">flapsup</option>
+                    <option value="flc">flc</option>
+                    <option value="fuel">fuel</option>
+                    <option value="fuelpump">fuelpump</option>
+                    <option value="gear">gear</option>
+                    <option value="gps">gps</option>
+                    <option value="heading">heading</option>
+                    <option value="home">home</option>
+                    <option value="ident">ident</option>
+                    <option value="ignition">ignition</option>
+                    <option value="inertsep">inertsep</option>
+                    <option value="landing">landing</option>
+                    <option value="level">level</option>
+                    <option value="light">light</option>
+                    <option value="logo">logo</option>
+                    <option value="magneto">magneto</option>
+                    <option value="map">map</option>
+                    <option value="minus">minus</option>
+                    <option value="mixture">mixture</option>
+                    <option value="nav">nav</option>
+                    <option value="navlight">navlight</option>
+                    <option value="off">off</option>
+                    <option value="oil">oil</option>
+                    <option value="panel">panel</option>
+                    <option value="pause">pause</option>
+                    <option value="pitot">pitot</option>
+                    <option value="plus">plus</option>
+                    <option value="propeller">propeller</option>
+                    <option value="pushback">pushback</option>
+                    <option value="radio">radio</option>
+                    <option value="ratedown">ratedown</option>
+                    <option value="rateup">rateup</option>
+                    <option value="seatbelt">seatbelt</option>
+                    <option value="settings">settings</option>
+                    <option value="simrate">simrate</option>
+                    <option value="speed">speed</option>
+                    <option value="spoiler">spoiler</option>
+                    <option value="starter">starter</option>
+                    <option value="static">static</option>
+                    <option value="strobe">strobe</option>
+                    <option value="swap">swap</option>
+                    <option value="taxi">taxi</option>
+                    <option value="tbm">tbm</option>
+                    <option value="temperature">temperature</option>
+                    <option value="transponder">transponder</option>
+                    <option value="trim">trim</option>
+                    <option value="trimdown">trimdown</option>
+                    <option value="trimup">trimup</option>
+                    <option value="vnav">vnav</option>
+                    <option value="vs">vs</option>
+                    <option value="warning">warning</option>
+                    <option value="weight">weight</option>
+                    <option value="wind">wind</option>
+                    <option value="windshield">windshield</option>
+                    <option value="wing">wing</option>
+                    <option value="yaw">yaw</option>
+                </select>
+            </div>
+            <div class="sdpi-item" type="field">
                 <div class="sdpi-item-label">Font Size</div>
                 <input class="sdpi-item-value" id="FontSize" value="" placeholder="17" pattern="[0-9]*">
             </div>
@@ -101,6 +186,7 @@
             if (settings['DisplayValue']) { DisplayValue.value = settings['DisplayValue'] };
             if (settings['DisplayValueUnit']) { DisplayValueUnit.value = settings['DisplayValueUnit'] };
             if (settings['DisplayValuePrecision']) { DisplayValuePrecision.value = settings['DisplayValuePrecision'] };
+            if (settings['Icon']) { Icon.value = settings['Icon'] };
             if (settings['FontSize']) { FontSize.value = settings['FontSize'] };
             if (settings['ImageOn']) {
                 setFileLabel(on_image_file_selector, settings['ImageOn'], !!settings['ImageOn_base64']);

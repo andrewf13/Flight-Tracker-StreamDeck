@@ -85,7 +85,8 @@ public class PresetDialAction : PresetBaseAction
                 "",
                 active,
                 imageOnFilePath: settings.ImageOn, imageOnBytes: imageOnBytes,
-                imageOffFilePath: settings.ImageOff, imageOffBytes: imageOffBytes
+                imageOffFilePath: settings.ImageOff, imageOffBytes: imageOffBytes,
+                icon: GetIcon(settings.Type)
             );
 
             var min = GetMin(settings.Type);
