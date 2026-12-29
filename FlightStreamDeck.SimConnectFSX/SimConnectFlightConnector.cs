@@ -63,6 +63,10 @@ public class SimConnectFlightConnector : IFlightConnector
     private long statusRequested = 0, genericRequested = 0;
     private const long GiveUpMilliseconds = 1000;
 
+    // One definition for each variable that a key writes
+    private readonly Dictionary<SimVarRegistration, DEFINITIONS> writeDefinitions = new();
+    private const int FirstWriteDefinition = 1000;
+
     private long pressedUntil = 0;
     private readonly SemaphoreSlim wakeUp = new(0, 1);
 
@@ -190,6 +194,10 @@ public class SimConnectFlightConnector : IFlightConnector
         simconnect.MapClientEventToSimEvent(EVENTS.AVIONICS_TOGGLE, "AVIONICS_MASTER_SET");
 
         isGenericValueRegistered = false;
+        lock (writeDefinitions)
+        {
+            writeDefinitions.Clear();
+        }
         lock (lockLists)
         {
             refusedValues.Clear();
@@ -869,6 +877,38 @@ public class SimConnectFlightConnector : IFlightConnector
                 if (locked) smGeneric.Release();
             }
         });
+    }
+
+    public bool SetSimValue(SimVarRegistration variable, double value)
+    {
+        var simconnect = this.simconnect;
+        if (simconnect == null) return false;
+
+        try
+        {
+            lock (writeDefinitions)
+            {
+                if (!writeDefinitions.TryGetValue(variable, out var definition))
+                {
+                    definition = (DEFINITIONS)(FirstWriteDefinition + writeDefinitions.Count);
+                    simconnect.AddToDataDefinition(definition, variable.variableName, variable.variableUnit, SIMCONNECT_DATATYPE.FLOAT64, 0.0f, SimConnect.SIMCONNECT_UNUSED);
+                    simconnect.RegisterDataDefineStruct<SingleValueStruct>(definition);
+                    writeDefinitions[variable] = definition;
+                }
+                simconnect.SetDataOnSimObject(definition, SimConnect.SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_DATA_SET_FLAG.DEFAULT, new SingleValueStruct { Value = value });
+            }
+        }
+        catch (COMException ex)
+        {
+            logger.LogWarning(ex, "Cannot write {variable}", variable.variableName);
+            if (ex.Message == "0xC00000B0") RecoverFromError(ex);
+            return false;
+        }
+
+        // A second quick press flips it back, even if the sim hasn't reported the first one yet
+        recentValues[variable] = (value, Environment.TickCount64);
+        ReadQuickly();
+        return true;
     }
 
     public void Trigger(Enum eventEnum, uint data)

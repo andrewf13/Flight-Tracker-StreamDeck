@@ -51,7 +51,13 @@ new WebSocketServer({ port }).on('connection', async socket => {
   // One key with a variable the sim does not have must not stop the others
   pages.odd = [[pages.home[11][0], { Header: 'ODD', DisplayValue: 'NO SUCH THING' }], pages.home[11]];
   images = []; each('odd', 'willAppear'); await sleep(1000);
-  console.log('a key with an unknown variable leaves its neighbours', images.filter(i => i[1] === 'odd1').length ? 'working' : 'STUCK');
+  const oddWorks = images.some(i => i[1] === 'odd1');
+  // A switch that is only a local variable: press it on, then off
+  pages.local = [[pages.home[11][0], { Header: 'BAT 1', ToggleValue: 'L:BAT_1_AUTO', FeedbackValue: 'L:BAT_1_AUTO' }]];
+  each('local', 'willAppear'); await sleep(600); const looks = [images.at(-1)?.[2]];
+  for (let n = 0; n < 2; n++) { press('local', 0, 'keyDown'); press('local', 0, 'keyUp'); await sleep(400); looks.push(images.filter(i => i[1] === 'local0').at(-1)?.[2]); }
+  console.log('a local variable switch', looks[1] !== looks[0] && looks[2] === looks[0] ? 'goes on and off' : 'DOES NOT SWITCH', looks.join(' '));
+  console.log('a key with an unknown variable leaves its neighbours', oddWorks ? 'working' : 'STUCK');
   console.log(`page change, until readings show: median ${mid(flips).toFixed(0)} ms, worst ${Math.max(...flips).toFixed(0)} ms`);
   console.log(`key press, until the key lights: median ${mid(presses).toFixed(0)} ms, worst ${Math.max(...presses).toFixed(0)} ms`);
   report();

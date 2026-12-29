@@ -124,6 +124,12 @@ struct FlightStatusStruct
 }
 
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi, Pack = 1)]
+struct SingleValueStruct
+{
+    public double Value;
+}
+
+[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi, Pack = 1)]
 struct GenericValuesStruct
 {
     unsafe public fixed double Data[64];

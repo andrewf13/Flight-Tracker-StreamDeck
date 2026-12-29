@@ -1,0 +1,77 @@
+using System;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Linq;
+
+namespace FlightStreamDeck.Logics;
+
+/// <summary>
+/// A cockpit switch that has no event, only a local variable. Written in an event field as:
+/// <list type="bullet">
+/// <item><c>L:NAME</c> flips it between 0 and 1</item>
+/// <item><c>L:NAME=2</c> sets it</item>
+/// <item><c>L:NAME=0,1,2</c> steps through the list and starts again at the end</item>
+/// <item><c>L:NAME!</c> presses and lets go: 1, then 0</item>
+/// </list>
+/// </summary>
+public class LocalVariableEvent
+{
+    /// <summary>How long a push button stays in, in milliseconds. Aircraft code looks at it once a frame.</summary>
+    public const int PushMilliseconds = 200;
+
+    private readonly double[] values;
+
+    public SimVarRegistration Variable { get; }
+    public bool IsPush { get; }
+
+    /// <summary>Whether the next value depends on the current one</summary>
+    public bool NeedsCurrentValue => !IsPush && values.Length > 1;
+
+    private LocalVariableEvent(string name, double[] values, bool isPush)
+    {
+        Variable = new SimVarRegistration(name, "number");
+        this.values = values;
+        IsPush = isPush;
+    }
+
+    public static bool TryParse(string? text, [NotNullWhen(true)] out LocalVariableEvent? result)
+    {
+        result = null;
+        text = text?.Trim();
+        if (text == null || !text.StartsWith("L:", StringComparison.OrdinalIgnoreCase)) return false;
+
+        var parts = text.Split('=', 2);
+        var name = "L:" + parts[0][2..].Trim();
+        var isPush = parts.Length == 1 && name.EndsWith('!');
+        if (isPush) name = name[..^1].TrimEnd();
+        if (name.Length == 2) return false;
+
+        double[] values = [0, 1];
+        if (parts.Length == 2)
+        {
+            var list = parts[1].Split(',');
+            values = new double[list.Length];
+            for (var i = 0; i < list.Length; i++)
+            {
+                if (!double.TryParse(list[i], NumberStyles.Float, CultureInfo.InvariantCulture, out values[i])) return false;
+            }
+        }
+
+        result = new LocalVariableEvent(name, values, isPush);
+        return true;
+    }
+
+    /// <returns>The value to write, or null if it depends on the current value and that is not known yet</returns>
+    public double? GetNext(double? current)
+    {
+        if (IsPush) return 1;
+        if (values.Length == 1) return values[0];
+        if (current == null) return null;
+
+        // A plain switch: anything that isn't off counts as on
+        if (values is [0, 1]) return current.Value == 0 ? 1 : 0;
+
+        var index = Array.FindIndex(values, value => Math.Abs(value - current.Value) < 0.001);
+        return values[(index + 1) % values.Length];
+    }
+}

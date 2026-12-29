@@ -71,11 +71,13 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
     private Timer? timer = null;
 
     private string? toggleEvent = null;
+    private SimVarRegistration? toggleEventLocalVariable = null;
     private uint? toggleEventDataUInt = null;
     private SimVarRegistration? toggleEventDataVariable = null;
     private double? toggleEventDataVariableValue = null;
 
     private string? holdEvent = null;
+    private SimVarRegistration? holdEventLocalVariable = null;
     private uint? holdEventDataUInt = null;
     private SimVarRegistration? holdEventDataVariable = null;
     private double? holdEventDataVariableValue = null;
@@ -140,6 +142,8 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
 
         var newToggleEvent = settings.ToggleValue;
         (var newToggleEventDataUInt, var newToggleEventDataVariable) = GetUIntOrVariable(settings.ToggleValueData);
+        var newToggleEventLocalVariable = GetLocalVariable(settings.ToggleValue);
+        var newHoldEventLocalVariable = GetLocalVariable(settings.HoldValue);
         var newHoldEvent = settings.HoldValue;
         (var newHoldEventDataUInt, var newHoldEventDataVariable) = GetUIntOrVariable(settings.HoldValueData);
 
@@ -157,12 +161,16 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
             || newDisplayValue != displayVariable
             || newToggleEventDataVariable != toggleEventDataVariable
             || newHoldEventDataVariable != holdEventDataVariable
+            || newToggleEventLocalVariable != toggleEventLocalVariable
+            || newHoldEventLocalVariable != holdEventLocalVariable
             )
         {
             DeRegisterValues();
         }
 
         toggleEvent = newToggleEvent;
+        toggleEventLocalVariable = newToggleEventLocalVariable;
+        holdEventLocalVariable = newHoldEventLocalVariable;
         toggleEventDataUInt = newToggleEventDataUInt;
         toggleEventDataVariable = newToggleEventDataVariable;
         holdEvent = newHoldEvent;
@@ -176,6 +184,10 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
 
         return Task.CompletedTask;
     }
+
+    /// <summary>A switch written as L:NAME has to be read too, so a press knows which way to flip it</summary>
+    private static SimVarRegistration? GetLocalVariable(string? eventName) =>
+        LocalVariableEvent.TryParse(eventName, out var write) && write.NeedsCurrentValue ? write.Variable : null;
 
     private (uint? number, SimVarRegistration? variable) GetUIntOrVariable(string? value)
     {
@@ -319,6 +331,8 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
         if (displayVariable != null) variables.Add(displayVariable);
         if (toggleEventDataVariable != null) variables.Add(toggleEventDataVariable);
         if (holdEventDataVariable != null) variables.Add(holdEventDataVariable);
+        if (toggleEventLocalVariable != null) variables.Add(toggleEventLocalVariable);
+        if (holdEventLocalVariable != null) variables.Add(holdEventLocalVariable);
 
         if (variables.Count > 0)
         {

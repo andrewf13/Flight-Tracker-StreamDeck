@@ -54,6 +54,10 @@ public interface IFlightConnector
 
     uint? RegisterToggleEvent(Enum eventEnum, string eventName);
 
+    /// <summary>Writes a variable, such as an aircraft's own L: variable</summary>
+    /// <returns>Whether it was sent to the sim</returns>
+    bool SetSimValue(SimVarRegistration variable, double value);
+
     void RegisterSimValues(IEnumerable<SimVarRegistration> simValues);
     void DeRegisterSimValues(IEnumerable<SimVarRegistration> simValues);
 }

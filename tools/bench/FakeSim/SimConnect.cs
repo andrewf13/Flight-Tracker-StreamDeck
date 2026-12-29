@@ -13,6 +13,7 @@ public enum SIMCONNECT_TEXT_TYPE { PRINT_BLACK }
 [Flags] public enum SIMCONNECT_EVENT_FLAG { DEFAULT, GROUPID_IS_PRIORITY = 16 }
 public enum SIMCONNECT_DATATYPE { INVALID, INT32, INT64, FLOAT32, FLOAT64 }
 public enum SIMCONNECT_SIMOBJECT_TYPE { USER }
+public enum SIMCONNECT_DATA_SET_FLAG { DEFAULT }
 public enum SIMCONNECT_EXCEPTION { NONE, ERROR, SIZE_MISMATCH, UNRECOGNIZED_ID, UNOPENED, VERSION_MISMATCH, TOO_MANY_GROUPS, NAME_UNRECOGNIZED }
 
 public class SIMCONNECT_RECV { }
@@ -123,6 +124,20 @@ public class SimConnect : IDisposable
             var data = new SIMCONNECT_RECV_SIMOBJECT_DATA_BYTYPE { dwRequestID = Convert.ToUInt32(request), dwDefineCount = (uint)list.Count, dwData = [readers[key](bytes)] };
             Send(() => OnRecvSimobjectDataBytype?.Invoke(this, data));
         });
+    }
+
+    public void SetDataOnSimObject(Enum definition, uint target, SIMCONNECT_DATA_SET_FLAG flags, object data)
+    {
+        var bytes = ToBytes(data);
+        toSim.Enqueue(() => state[definitions[Convert.ToUInt32(definition)][0].name] = BitConverter.ToDouble(bytes));
+    }
+
+    private static byte[] ToBytes(object data)
+    {
+        var bytes = new byte[Marshal.SizeOf(data)];
+        var pin = GCHandle.Alloc(bytes, GCHandleType.Pinned);
+        try { Marshal.StructureToPtr(data, pin.AddrOfPinnedObject(), false); } finally { pin.Free(); }
+        return bytes;
     }
 
     private double Read(string name)

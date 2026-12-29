@@ -1,4 +1,5 @@
-﻿using System.Collections.Concurrent;
+﻿using System;
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 
 namespace FlightStreamDeck.Logics;
@@ -28,7 +29,7 @@ public class SimEventManager : IEventRegistrar, IEventDispatcher
 
     public (EventEnum eventEnum, bool isValid)? RegisterEvent(string? eventName)
     {
-        if (IsValid(eventName))
+        if (IsValid(eventName) && !IsLocalVariable(eventName))
         {
             eventName = NormalizeEventName(eventName);
             lock (registeredEvents)
@@ -91,6 +92,8 @@ public class SimEventManager : IEventRegistrar, IEventDispatcher
 
     public bool Trigger(string? eventName, uint value = 0)
     {
+        if (IsLocalVariable(eventName)) return WriteLocalVariable(eventName);
+
         if (IsValid(eventName))
         {
             eventName = NormalizeEventName(eventName);
@@ -117,6 +120,35 @@ public class SimEventManager : IEventRegistrar, IEventDispatcher
     }
 
     public bool IsValid([NotNullWhen(true)] string? eventName) => !string.IsNullOrWhiteSpace(eventName);
+
+    private static bool IsLocalVariable([NotNullWhen(true)] string? eventName) =>
+        eventName?.TrimStart().StartsWith("L:", StringComparison.OrdinalIgnoreCase) == true;
+
+    private bool WriteLocalVariable(string eventName)
+    {
+        if (!LocalVariableEvent.TryParse(eventName, out var write))
+        {
+            logger.LogWarning("Cannot read {eventName}. Use L:NAME, L:NAME=1, L:NAME=0,1,2 or L:NAME!", eventName);
+            return false;
+        }
+
+        double? current = write.NeedsCurrentValue && flightConnector.RecentValues.TryGetValue(write.Variable, out var value) ? value : null;
+        if (write.GetNext(current) is not double next)
+        {
+            logger.LogWarning("Cannot switch {variable} because its value is not known yet", write.Variable.variableName);
+            return false;
+        }
+
+        logger.LogInformation("Set {variable} to {value}", write.Variable.variableName, next);
+        if (!flightConnector.SetSimValue(write.Variable, next)) return false;
+
+        if (write.IsPush)
+        {
+            Task.Delay(LocalVariableEvent.PushMilliseconds)
+                .ContinueWith(_ => flightConnector.SetSimValue(write.Variable, 0), TaskScheduler.Default);
+        }
+        return true;
+    }
 
     private string NormalizeEventName(string eventName) =>
         eventName
