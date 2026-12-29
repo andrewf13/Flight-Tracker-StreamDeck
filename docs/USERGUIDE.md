@@ -307,7 +307,7 @@ Your flight waits while you watch. If you were in the air, you come back at the 
 Good to know:
 
 - It moves your own aircraft through the recording. The time of day, weather and traffic are the ones you have now.
-- Flaps, gear and spoilers move. Rudder, ailerons and wheels don't.
+- Flaps, gear and spoilers move. Rudder, ailerons and wheels don't. If you're parked, the gear stays down in a replay, so the aircraft is standing on it when you go back.
 - **Watch replays while you're parked until you trust it.** Going back into the air can upset the autopilot in complex airliners.
 - Don't use it on VATSIM or in multiplayer. Other pilots would see your aircraft jump.
 - Clips last until you close the Stream Deck app. Each kind keeps the last 12.

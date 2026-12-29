@@ -16,7 +16,7 @@ public partial class SimConnectFlightConnector
     /// </summary>
     private static readonly string heldFile = Path.Combine(Path.GetTempPath(), "flight-tracker-replay");
 
-    private enum FREEZE { POSITION = 500, ALTITUDE, ATTITUDE, PAUSE }
+    private enum FREEZE { POSITION = 500, ALTITUDE, ATTITUDE, PAUSE, GEAR }
 
     public event EventHandler<ReplayFrame>? Moved;
 
@@ -52,6 +52,7 @@ public partial class SimConnectFlightConnector
         simconnect.MapClientEventToSimEvent(FREEZE.ALTITUDE, "FREEZE_ALTITUDE_SET");
         simconnect.MapClientEventToSimEvent(FREEZE.ATTITUDE, "FREEZE_ATTITUDE_SET");
         simconnect.MapClientEventToSimEvent(FREEZE.PAUSE, "PAUSE_SET");
+        simconnect.MapClientEventToSimEvent(FREEZE.GEAR, "GEAR_SET");
 
         simconnect.OnRecvSimobjectData += Simconnect_OnRecvSimobjectData;
         IsHeld = false;
@@ -75,6 +76,8 @@ public partial class SimConnectFlightConnector
 
     public bool PlaceAircraft(ReplayFrame frame) => Move(sim => sim.SetDataOnSimObject(DEFINITIONS.Place, SimConnect.SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_DATA_SET_FLAG.DEFAULT,
         new PlaceStruct { Latitude = frame.Latitude, Longitude = frame.Longitude, Altitude = frame.Altitude, Pitch = frame.Pitch, Bank = frame.Bank, Heading = frame.Heading }));
+
+    public bool SetGear(bool isDown) => Move(sim => sim.TransmitClientEvent(SimConnect.SIMCONNECT_OBJECT_ID_USER, FREEZE.GEAR, isDown ? 1u : 0u, GROUPID.MAX, SIMCONNECT_EVENT_FLAG.GROUPID_IS_PRIORITY));
 
     public bool ReleaseAircraft(ReplayFrame? place) => Move(sim =>
     {

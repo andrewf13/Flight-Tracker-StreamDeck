@@ -24,7 +24,7 @@ public class ReplayTests
     }
 
     /// <summary>30 frames a second, at about 100 knots</summary>
-    private ReplayFrame Fly(double seconds, double climb = 0, bool ground = false, double flaps = 0, bool moves = true)
+    private ReplayFrame Fly(double seconds, double climb = 0, bool ground = false, double flaps = 0, bool moves = true, double gear = 1)
     {
         ReplayFrame frame = default;
         for (var n = 0; n < seconds * 30; n++)
@@ -36,7 +36,7 @@ public class ReplayTests
                 altitude = ground ? 60 : altitude + climb / 60 / 30;
                 heading = (heading + .1) % 360;
             }
-            frame = new(latitude, 115.9, altitude, 0, 0, heading, ground, ground ? 0 : climb, 100, flaps);
+            frame = new(latitude, 115.9, altitude, 0, 0, heading, ground, ground ? 0 : climb, 100, flaps, gear);
             // The sim reports the aircraft where the replay put it
             if (!moves && replays.Clip != null && placed.Count > 0) frame = placed[^1];
             sim.Raise(o => o.Moved += null, sim.Object, frame);
@@ -184,6 +184,28 @@ public class ReplayTests
         }
         Assert.IsNull(replays.Clip);
         sim.Verify(o => o.ReleaseAircraft(null), Times.Exactly(2));
+    }
+
+    [TestMethod]
+    public void TheGearStaysDownForAFlightThatWaitsOnTheGround()
+    {
+        Fly(30, ground: true);
+        Fly(10, 700);
+        Fly(60, 700, gear: 0);
+        replays.Watch(ReplayKind.Takeoff);
+        sim.Verify(o => o.SetGear(true), Times.Once, "It was up, and the takeoff starts with it down");
+        Fly(60, moves: false);
+        sim.Verify(o => o.SetGear(false), Times.Once);
+        replays.GoLive();
+        sim.Invocations.Clear();
+
+        now += TimeSpan.FromSeconds(1);
+        Fly(60, -600);
+        Fly(30, ground: true);
+        replays.Watch(ReplayKind.Takeoff);
+        Fly(60, moves: false);
+        replays.GoLive();
+        sim.Verify(o => o.SetGear(It.IsAny<bool>()), Times.Never);
     }
 
     [TestMethod]

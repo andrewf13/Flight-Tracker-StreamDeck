@@ -20,6 +20,9 @@ public interface IFlightConnector
     bool HoldAircraft();
     bool PlaceAircraft(Replays.ReplayFrame frame);
 
+    /// <summary>The sim only reads the handle's variable, so this goes through its event</summary>
+    bool SetGear(bool isDown);
+
     /// <summary>Lets the sim fly again from here. In the air it does so paused. Without a place, it only lets go.</summary>
     bool ReleaseAircraft(Replays.ReplayFrame? frame);
 

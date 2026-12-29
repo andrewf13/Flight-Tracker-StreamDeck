@@ -13,7 +13,7 @@ public enum ReplayView { Cockpit, Angles, Wing }
 public class ReplayService
 {
     private static readonly double[] speeds = [1, 0.5, 0.25, 2];
-    private static readonly SimVarRegistration Flaps = new("FLAPS HANDLE INDEX", "number"), Gear = new("GEAR HANDLE POSITION", "bool"), Spoilers = new("SPOILERS HANDLE POSITION", "percent over 100"),
+    private static readonly SimVarRegistration Flaps = new("FLAPS HANDLE INDEX", "number"), Spoilers = new("SPOILERS HANDLE POSITION", "percent over 100"),
         CameraState = new("CAMERA STATE", "number"), CameraSubstate = new("CAMERA SUBSTATE", "number"), ViewType = new("CAMERA VIEW TYPE AND INDEX:0", "number"), ViewIndex = new("CAMERA VIEW TYPE AND INDEX:1", "number");
     private const int Angles = 8;
     private const double ShotSeconds = 7, SlowBefore = 1.5, SlowAfter = 1, SlowSpeed = 0.35;
@@ -257,7 +257,9 @@ public class ReplayService
     private void ShowParts(ReplayFrame frame, bool all = false)
     {
         if (all || frame.Flaps != shown.Flaps) flightConnector.SetSimValue(Flaps, frame.Flaps);
-        if (all || frame.Gear != shown.Gear) flightConnector.SetSimValue(Gear, frame.Gear);
+        // Gear takes seconds to come down again. A flight that waits on the ground needs it down the moment it goes on.
+        if (live.IsOnGround) frame = frame with { Gear = live.Gear };
+        if (frame.Gear != shown.Gear) flightConnector.SetGear(frame.Gear > 0.5);
         if (all || Math.Abs(frame.Spoilers - shown.Spoilers) > 0.02) flightConnector.SetSimValue(Spoilers, frame.Spoilers);
         else frame = frame with { Spoilers = shown.Spoilers };
         shown = frame;
