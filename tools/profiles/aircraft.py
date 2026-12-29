@@ -5,7 +5,8 @@ Limits are never typed in here: gauges ask the sim for the aircraft's own fuel c
 
 Flags: ap autopilot, flaps, retract gear, carb heat, mix mixture, cs propeller lever, cowl flaps, feather, keys (no magneto switch
 on the panel), ice, press pressurised, yd yaw damper, spoilers, signs, glass, cas warning and caution buttons, tail wheel lock,
-water rudder, hook, fold, canopy, tow, nobrake, prime, valve, apu, burner, hyd, smoke, clutch, heli, airliner, ground, total (one fuel gauge)."""
+water rudder, hook, fold, canopy, tow, nobrake, prime, valve, apu, burner, hyd, smoke, clutch, heli, airliner, ground, total (one fuel gauge),
+own (all its pages are in addons.py)."""
 S, D, P, A, X = 'Standard', 'Deluxe', 'Premium Deluxe', 'Aviator', 'Add-on'
 JET, PROP, PIS, ELE, NONE = 'jet', 'turboprop', 'piston', 'electric', 'none'
 BIG = 'airliner ap flaps retract ice press cas signs apu ground logo total yd'
@@ -144,6 +145,14 @@ LIST = [
  # ---- Bought or downloaded separately ----
  ('a350', 'Airbus A350 (iniBuilds)', 'A350', X, JET, 2, 'a350'),
  ('a380', 'Airbus A380X (FlyByWire)', 'A380', X, JET, 4, 'a380'),
+ ('a32nx', 'Airbus A32NX (FlyByWire)', 'A32NX', X, JET, 2, 'own'),
+ ('fenix', 'Airbus A319, A320 and A321 (Fenix)', 'A320', X, JET, 2, 'own'),
+ ('a339', 'Airbus A330-900neo (Headwind)', 'A330NEO', X, JET, 2, 'own'),
+ ('concorde', 'BAC Concorde (DC Designs)', 'CONCORDE', X, JET, 4, 'own'),
+ ('pmdg737', 'Boeing 737 (PMDG)', '737', X, JET, 2, 'own'),
+ ('pmdg777', 'Boeing 777 (PMDG)', '777', X, JET, 2, 'own'),
+ ('f16', 'General Dynamics F-16C (SC Designs)', 'F-16', X, JET, 1, 'ap retract burner total', 1070),
+ ('f35', 'Lockheed Martin F-35 (IndiaFoxtEcho)', 'F-35', X, JET, 1, 'ap retract burner total', 2760),
 ]
 
 

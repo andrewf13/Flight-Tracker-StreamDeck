@@ -16,10 +16,10 @@ LANDING = L('LANDING', 'LANDING_LIGHTS_TOGGLE', 'LIGHT LANDING', True)
 GEAR = T('GEAR', 'GEAR_TOGGLE', 'GEAR HANDLE POSITION', on=True)
 
 
-def runway(back, first=GEAR):
+def runway(back, first=GEAR, flaps=FLAPS_KEY):
     """The runway ahead across the middle row, its numbers above and what you touch on final below."""
     return [BACK(back), *map(RWY, ('Runway', 'Distance', 'Height', 'Time', 'Part1', 'Part2', 'Part3', 'Part4', 'Part5')),
-            first, FLAPS_KEY, LANDING, RWY('Wind'), RAD('COM1', '118.700', '126.250')]
+            first, flaps, LANDING, RWY('Wind'), RAD('COM1', '118.700', '126.250')]
 
 
 # Press for faster, hold for slower
@@ -281,6 +281,7 @@ def aircraft(a, back='', own=False):
     i, label, kind, n, f = a['id'], a['label'], a['engine'], a['n'], a['flags'].split()
     if 'a350' in f: return own_top(a350(i, back or label), i, back)
     if 'a380' in f: return own_top(a380(i, back or label), i, back)
+    if i in addons.AIRLINERS: return own_top(addons.AIRLINERS[i](i, label, back or label), i, back)
     has, airliner, heli = f.__contains__, 'airliner' in f, 'heli' in f
     pages, name = {}, a['name']
     first = BACK(back) if back else F('FLIGHT', 'speed', i + '_flight')
@@ -318,10 +319,11 @@ def aircraft(a, back='', own=False):
     if has('ice'): pages[i + '_ice'] = (name + ' Ice', ice('SYSTEMS', kind, n, f))
     if has('ground') or has('atr'): pages[i + '_ground'] = (name + ' Ground', ground('SYSTEMS'))
     pages[i + '_flight'] = (name + ' Flight', flight(label if not back else 'SYSTEMS', i))
-    pages[i + '_runway'] = (name + ' Runway', runway('FLIGHT', row2[3]))
+    pages[i + '_runway'] = (name + ' Runway', runway('FLIGHT', row2[3], FLAPS_KEY if has('flaps') else READ['IAS']))
     if not back:
         if has('atr'): pages[i + '_systems'][1][1] = READ['OAT']
         else: pages[i + '_systems'][1].pop(1)
+    if i in addons.CHANGES: addons.CHANGES[i](pages, i, label)
     return pages
 
 
@@ -332,3 +334,6 @@ def own_top(pages, i, back):
         pages[i + '_systems'][1][1] = READ['OAT']
         pages[i + '_flight'][1][0] = BACK(pages[i][0])
     return pages
+
+
+import addons  # uses the pages above

@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace FlightStreamDeck.Logics;
 
@@ -12,6 +13,8 @@ namespace FlightStreamDeck.Logics;
 /// <item><c>L:NAME=2</c> sets it</item>
 /// <item><c>L:NAME=0,1,2</c> steps through the list and starts again at the end</item>
 /// <item><c>L:NAME!</c> presses and lets go: 1, then 0</item>
+/// <item><c>L:NAME+1</c> and <c>L:NAME-1</c> turn a knob by that much</item>
+/// <item><c>L:NAME++</c> presses and lets go of a button that counts: one more, then one more again</item>
 /// </list>
 /// </summary>
 public class LocalVariableEvent
@@ -20,19 +23,26 @@ public class LocalVariableEvent
     public const int PushMilliseconds = 200;
 
     private readonly double[] values;
+    private readonly double step;
 
     public SimVarRegistration Variable { get; }
     public bool IsPush { get; }
 
-    /// <summary>Whether the next value depends on the current one</summary>
-    public bool NeedsCurrentValue => !IsPush && values.Length > 1;
+    /// <summary>Whether the next value is worked out from the current one, as with a knob</summary>
+    public bool IsStep => step != 0;
 
-    private LocalVariableEvent(string name, double[] values, bool isPush)
+    /// <summary>Whether the next value depends on the current one</summary>
+    public bool NeedsCurrentValue => IsStep || (!IsPush && values.Length > 1);
+
+    private LocalVariableEvent(string name, double[] values, bool isPush, double step = 0)
     {
         Variable = new SimVarRegistration(name, "number");
         this.values = values;
         IsPush = isPush;
+        this.step = step;
     }
+
+    private static readonly Regex StepPattern = new(@"^(L:.*?[^+\-\s]\s*)(\+\+|[+-]\d+(?:\.\d+)?)$", RegexOptions.Compiled);
 
     public static bool TryParse(string? text, [NotNullWhen(true)] out LocalVariableEvent? result)
     {
@@ -45,6 +55,15 @@ public class LocalVariableEvent
         var isPush = parts.Length == 1 && name.EndsWith('!');
         if (isPush) name = name[..^1].TrimEnd();
         if (name.Length == 2) return false;
+
+        if (parts.Length == 1 && !isPush && StepPattern.Match(name) is { Success: true } match)
+        {
+            var isCount = match.Groups[2].Value == "++";
+            var step = isCount ? 1 : double.Parse(match.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture);
+            if (step == 0) return false;
+            result = new LocalVariableEvent(match.Groups[1].Value.TrimEnd(), [], isCount, step);
+            return true;
+        }
 
         double[] values = [0, 1];
         if (parts.Length == 2)
@@ -61,9 +80,13 @@ public class LocalVariableEvent
         return true;
     }
 
+    /// <returns>What to write when the button is let go, after <paramref name="pressed"/> was written</returns>
+    public double GetReleased(double pressed) => IsStep ? pressed + step : 0;
+
     /// <returns>The value to write, or null if it depends on the current value and that is not known yet</returns>
     public double? GetNext(double? current)
     {
+        if (IsStep) return current + step;
         if (IsPush) return 1;
         if (values.Length == 1) return values[0];
         if (current == null) return null;

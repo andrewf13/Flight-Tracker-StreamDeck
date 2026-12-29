@@ -3,11 +3,11 @@ import uuid
 NS = uuid.UUID('6f0b5d1e-6a0d-4d6b-9f55-3c1b7a2d9e10')
 P = 'tech.flighttracker.streamdeck.'
 
-def T(header, event='', fb='', disp='', unit='', prec='', icon='', hold=False, demo=None, on=False, data='', holdev=''):
+def T(header, event='', fb='', disp='', unit='', prec='', icon='', hold=False, demo=None, on=False, data='', holdev='', holddata=''):
     s = dict(Header=header, ToggleValue=event, FeedbackValue=fb, DisplayValue=disp, DisplayValueUnit=unit,
              DisplayValuePrecision=str(prec), Icon=icon, ToggleValueData=data)
-    if hold: s.update(HoldValue=event, HoldValueRepeat=True)
-    if holdev: s.update(HoldValue=holdev, HoldValueSuppressToggle=True)
+    if hold: s.update(HoldValue=event, HoldValueData=data, HoldValueRepeat=True)
+    if holdev: s.update(HoldValue=holdev, HoldValueData=holddata, HoldValueSuppressToggle=True)
     return dict(kind='toggle', uuid=P+'generic.toggle', name='Generic Toggle Button', s={k: v for k, v in s.items() if v != ''}, demo=demo, on=on)
 def PT(typ, demo=None, on=False): return dict(kind='preset', uuid=P+'preset.toggle', name='Preset Toggle Buttons', s=dict(Type=typ), demo=demo, on=on)
 def UP(typ): return dict(kind='adjust', uuid=P+'preset.increase', name='Increase value', s=dict(Type=typ))

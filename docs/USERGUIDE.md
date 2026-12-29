@@ -6,6 +6,7 @@ New to this? The [getting started page](https://andrewf13.github.io/Flight-Track
 - [The keys](#the-keys)
 - [Generic Toggle Button](#generic-toggle-button)
 - [Switches inside an add-on aircraft](#switches-inside-an-add-on-aircraft)
+- [Navigraph, SimBrief, VATSIM and other extras](#navigraph-simbrief-vatsim-and-other-extras)
 - [Generic Gauge](#generic-gauge)
 - [Preset keys](#preset-keys)
 - [NAV & COM](#nav--com)
@@ -75,12 +76,50 @@ Detailed aircraft often ignore the sim's own events and keep their switches in v
 | `L:NAME=2` | Set it to 2 |
 | `L:NAME=0,1,2` | Step to the next value in the list |
 | `L:NAME!` | Press and let go: 1, then 0 a moment later |
+| `L:NAME+1` or `L:NAME-1` | Turn a knob by that much. Any number works, such as `+100` for altitude |
+| `L:NAME++` | Press and let go of a button that counts: 1 more, then 1 more again. The Fenix Airbuses use these |
 
 `L:` names also work in **Feedback value** and **Display value**.
 
 For example, the first battery on the FlyByWire A380 is `L:A32NX_OVHD_ELEC_BAT_1_PB_IS_AUTO` in both Toggle event and Feedback value.
 
 [HubHop](https://hubhop.mobiflight.com) is the best place to look up names. Copy the part that starts with `L:` from inside the brackets. If the preset there uses `H:` or `B:` instead, this plugin can't reach it by itself. [MobiFlight can help](MOBIFLIGHT.md).
+
+PMDG aircraft use one event for everything, `ROTOR_BRAKE`, and a number that says which switch. Put `ROTOR_BRAKE` in **Toggle event** and the number in the data field beside it. HubHop lists the numbers.
+
+### What to know about the ready-made add-on pages
+
+- **PMDG 737 and 777.** Some switches have more than two positions. Press moves the switch one way, hold moves it back. This goes for STROBE, NAV, LANDING, the APU, the engine starts, the generators and AUTOBRK.
+- **Fenix.** Hold the number on SPD, HDG, ALT or VS to pull that knob. Press it to push.
+- **Concorde.** NOSE moves the nose and visor. The sim treats them as flaps.
+- **F-35.** SCREENS puts a page on the second or third part of the big display. HOOK is the tail hook on the A and C. On the B it opens the lift fan doors.
+- **F-16.** AP PITCH steps through off, altitude hold and attitude hold.
+
+## Navigraph, SimBrief, VATSIM and other extras
+
+The aircraft pages don't need any of these.
+
+| | Today | Planned |
+|---|---|---|
+| Navigraph | Charts open in the cockpit or on the sim's tablet, using Navigraph's own add-ons | Keys that open the airport, departure and approach charts on the TBM's screens |
+| SimBrief | Your plan loads through the sim's tablet or the aircraft's own | A flight plan page: route, fuel, next waypoint and top of descent |
+| VATSIM | Radio and transponder keys work, because vPilot follows the aircraft's radios | A key for the controllers on around you, and their frequencies |
+
+Anything that needs an account will be off until you turn it on.
+
+**Navigraph.** With a Navigraph subscription, install its avionics plugin from Navigraph Hub to see its charts on the G1000, G3000 and G5000. That includes the TBM 930's screens. [Navigraph's G3000 notes](https://forum.navigraph.com/t/release-notes-navigraph-g3000-g5000-avionics-plugin/12204) say what each version does. The charts stay on the cockpit screens. This plugin won't draw them on the keys.
+
+**VATSIM.** Tune with the COM1 key and set your squawk with XPDR on the RADIOS page. IDENT is there too. For push to talk, use the Stream Deck app's own Hotkey action with the key you chose in vPilot.
+
+**SayIntentions.AI.** You can make these keys yourself now with a Generic Toggle Button. Put the name in both **Toggle event** and **Feedback value**.
+
+| Name | On means |
+|---|---|
+| `L:SIAI_COPILOT` | The copilot handles the radio |
+| `L:SIAI_ATC_MASTER_OFF` | Its air traffic control is off. Use this on VATSIM |
+| `L:SIAI_TAXIPATH` | The taxi path is on |
+
+**GSX.** Its services can be read, not started. For example, `L:FSDT_GSX_BOARDING_STATE` in **Display value** shows how boarding is going, as a number.
 
 ## Generic Gauge
 

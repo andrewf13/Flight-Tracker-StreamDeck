@@ -125,15 +125,22 @@ public class SimEventManager : IEventRegistrar, IEventDispatcher
     private static bool IsLocalVariable([NotNullWhen(true)] string? eventName) =>
         eventName?.TrimStart().StartsWith("L:", StringComparison.OrdinalIgnoreCase) == true;
 
+    /// <summary>How long a step is remembered, in milliseconds. After that the sim's own value counts again.</summary>
+    private const int StepMemoryMilliseconds = 500;
+    private readonly ConcurrentDictionary<string, (double Value, long At)> lastSteps = new();
+
     private bool WriteLocalVariable(string eventName)
     {
         if (!LocalVariableEvent.TryParse(eventName, out var write))
         {
-            logger.LogWarning("Cannot read {eventName}. Use L:NAME, L:NAME=1, L:NAME=0,1,2 or L:NAME!", eventName);
+            logger.LogWarning("Cannot read {eventName}. Use L:NAME, L:NAME=1, L:NAME=0,1,2, L:NAME!, L:NAME+1, L:NAME-1 or L:NAME++", eventName);
             return false;
         }
 
         double? current = write.NeedsCurrentValue && flightConnector.RecentValues.TryGetValue(write.Variable, out var value) ? value : null;
+        // While a knob is turned quickly the sim has not reported the last step yet, so count on from what was written
+        var name = write.Variable.variableName;
+        if (write.IsStep && lastSteps.TryGetValue(name, out var last) && Environment.TickCount64 - last.At < StepMemoryMilliseconds) current = last.Value;
         if (write.GetNext(current) is not double next)
         {
             logger.LogWarning("Cannot switch {variable} because its value is not known yet", write.Variable.variableName);
@@ -143,10 +150,12 @@ public class SimEventManager : IEventRegistrar, IEventDispatcher
         logger.LogInformation("Set {variable} to {value}", write.Variable.variableName, next);
         if (!flightConnector.SetSimValue(write.Variable, next)) return false;
 
+        var released = write.GetReleased(next);
+        if (write.IsStep) lastSteps[name] = (write.IsPush ? released : next, Environment.TickCount64 + (write.IsPush ? LocalVariableEvent.PushMilliseconds : 0));
         if (write.IsPush)
         {
             Task.Delay(LocalVariableEvent.PushMilliseconds)
-                .ContinueWith(_ => flightConnector.SetSimValue(write.Variable, 0), TaskScheduler.Default);
+                .ContinueWith(_ => flightConnector.SetSimValue(write.Variable, released), TaskScheduler.Default);
         }
         return true;
     }

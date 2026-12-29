@@ -4,6 +4,7 @@ These scripts write every `.streamDeckProfile` in `docs/profiles`.
 
 - `aircraft.py` lists the aircraft, one line each. A line says what the aircraft has: engines, retractable gear, autopilot and so on.
 - `pages.py` turns that line into pages. The Airbus and ATR pages are here too.
+- `addons.py` has the add-on aircraft with switches of their own: FlyByWire A320, Headwind, Fenix, PMDG, Concorde, F-35 and F-16.
 - `now.py` picks the keys for each phase of flight on the NOW page, from the keys on the other pages.
 - `favourites.py` has the C152 and TBM 930, laid out by hand, and the home page of the Flight profile.
 - `keys.py` is the list of key types.

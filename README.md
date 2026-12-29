@@ -8,7 +8,9 @@ Fly Microsoft Flight Simulator from an Elgato Stream Deck. Keys show what the ai
 
 This is a fork of [nguyenquyhy/Flight-Tracker-StreamDeck](https://github.com/nguyenquyhy/Flight-Tracker-StreamDeck). The original did the hard part. This version adds:
 
-- **Ready-made pages for 128 aircraft.** Everything in MSFS 2024 up to the Aviator edition, plus the iniBuilds A350 and FlyByWire A380.
+- **Ready-made pages for 136 aircraft.** Everything in MSFS 2024 up to the Aviator edition, plus popular add-ons:
+  - Airliners: Fenix A320 family, FlyByWire A320 and A380, iniBuilds A350, Headwind A330-900neo, PMDG 737 and 777, and DC Designs Concorde.
+  - Fighters: IndiaFoxtEcho F-35 and SC Designs F-16.
 - **New keys.** 78 icons, chosen to be read at a glance.
 - **The runway across the middle row.** See how far out you are, whether you're lined up and how much runway is left.
 - **Keys that follow the flight.** The NOW page shows what you need at this moment: lights and pressure while you taxi, the runway on final.
@@ -39,6 +41,12 @@ If you already use the original plugin, this one takes its place and your own ke
 
 The plugin is built and started on Windows for every change. The aircraft pages have been checked against Microsoft's lists of controls, but most haven't been flown yet. If a key does nothing or shows the wrong thing, press the REPORT key, or [open an issue](https://github.com/andrewf13/Flight-Tracker-StreamDeck/issues) with the aircraft and the key.
 
+The add-on pages use switch names from the makers' documents and from lists that owners publish on [HubHop](https://hubhop.mobiflight.com).
+
+## Navigraph, SimBrief and VATSIM
+
+You don't need any of them. If you have them, [the guide](docs/USERGUIDE.md#navigraph-simbrief-vatsim-and-other-extras) says what works now and what's planned.
+
 ## Make your own keys
 
 The [user guide](docs/USERGUIDE.md) covers each kind of key and every setting.
@@ -60,7 +68,7 @@ deploy.bat
 - `tools/runways` packs the runway list from OurAirports.
 - `tools/bench` runs the plugin against a pretend simulator and measures it.
 - `report` is the website behind the REPORT key. [How it works](report/README.md).
-- To publish, push a tag such as `v0.58`. GitHub builds the plugin and makes a release.
+- To publish, push a tag such as `v0.59`. GitHub builds the plugin and makes a release.
 
 ## Licence and thanks
 

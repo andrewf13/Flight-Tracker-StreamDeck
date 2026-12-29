@@ -39,9 +39,11 @@ def now(found, i, back, use_ap=True):
     R = p.READ
     main = found[i][1]
     gear = main[8]
-    flaps = p.FLAPS_KEY if any(k and k.get('s', {}).get('Header') == 'FLAPS' for page, (_, keys) in found.items() if not page.endswith(('_runway', '_flight')) for k in keys) else R['ALT']
-    power = pick('TRQ', 'TRQ 1', 'RPM', 'RPM 1', 'N1', 'N1 1', 'ROTOR', 'VOLTS') or R['GS']
-    fuel = pick('L', 'FUEL') or R['OAT']
+    flaps = (pick('FLAPS', on='_runway') or p.FLAPS_KEY) if any(k and k.get('s', {}).get('Header') == 'FLAPS' for page, (_, keys) in found.items() if not page.endswith(('_runway', '_flight')) for k in keys) else pick('NOSE', on='_runway') or R['ALT']
+    power = pick('TRQ', 'TRQ 1', 'RPM', 'RPM 1', 'N1 1', 'N1', 'ROTOR', 'VOLTS') or R['GS']
+    # A gauge, not the key that asks for the fuel truck
+    gauge = lambda head: next((k for _, keys in found.values() for k in keys if k and k['kind'] in ('gauge', 'tanks') and k['s'].get('Header') == head), None)
+    fuel = gauge('L') or gauge('FUEL') or (p.total(5200) if power['kind'] == 'gauge' and power['s']['Header'] != 'ROTOR' else R['OAT'])
     down, up = ([k for k in p.TRIM] if pick('TRIM') and pick('TRIM')['s'].get('ToggleValue') else (pick('SPOILER'), pick('AUTOBRK')))
     landing, taxi, strobe = pick('LANDING') or p.LANDING, pick('TAXI', 'NOSE'), pick('STROBE')
     park = pick('PARK') or R['OAT']
@@ -54,7 +56,7 @@ def now(found, i, back, use_ap=True):
     # GEAR, FLAPS and LANDING keep the same place in every phase that has them.
     plan = {
         'Parked': [pick('BATT', 'BATT 1'), pick('BEACON'),
-                   engine('FUEL ON', 'PUMP', 'PUMP 1', 'PUMPS', 'APU') or pick('FUEL ON'), engine('MIX', 'APU ST', 'IGN', 'MODE'), engine('START', 'START 1', 'ENG 1') or pick('START 1'), engine('BOTH', 'START 2', 'ENG 2', 'MAG ON') or pick('START 2'), power,
+                   engine('FUEL ON', 'PUMP', 'PUMP 1', 'PUMPS', 'APU') or pick('FUEL ON'), engine('MIX', 'APU ST', 'IGN', 'MODE'), engine('START', 'START 1', 'ENG 1', 'START L') or pick('START 1'), engine('BOTH', 'START 2', 'ENG 2', 'MAG ON', 'START R') or pick('START 2'), power,
                    park, engine('AVIONICS', 'EXT PWR', 'EXT 1'), engine('ALT', 'GEN', 'ALT 1', 'GEN 1', 'APU GEN', 'APU BLD'), pick('NAV', on='_lights'), fuel],
         'Taxi': [taxi, park, *baro, R['GS'], R['HDG'], down, flaps, up, strobe, XPDR],
         'Takeoff': [strobe, power, *PARTS, gear, flaps, landing, R['IAS'], R['VS']],

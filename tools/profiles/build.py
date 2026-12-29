@@ -17,7 +17,7 @@ def pages_for(a, back=''):
     if a['id'] == 'c152a': return favourites.c152('c152a', a['label'], back, ap=False)
     found = pages.aircraft(a, back)
     # The first page's NOW key takes the place of a reading that another page has as well
-    at = 11 if a['flags'] in ('a350', 'a380') else 4 if a['engine'] == 'none' and 'spoilers' in a['flags'] else 13 if 'heli' in a['flags'].split() or a['engine'] == 'none' else 10
+    at = 11 if a['flags'] in ('a350', 'a380', 'own') else 4 if a['engine'] == 'none' and 'spoilers' in a['flags'] else 13 if 'heli' in a['flags'].split() or a['engine'] == 'none' else 10
     return now.add(found, a['id'], a['label'], at)
 
 
