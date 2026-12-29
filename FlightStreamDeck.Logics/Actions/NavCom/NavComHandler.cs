@@ -1,4 +1,4 @@
-﻿using FlightStreamDeck.Core;
+using FlightStreamDeck.Core;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -83,7 +83,7 @@ public abstract class NavComHandler
         }
     }
 
-    public (string activeString, string standbyString, bool showActiveOnly, bool dependant) GetDisplayValues(Dictionary<SimVarRegistration, double> genericValues)
+    public (string activeString, string standbyString, bool showActiveOnly, bool dependant) GetDisplayValues(IReadOnlyDictionary<SimVarRegistration, double> genericValues)
     {
         bool TryGetValue([NotNullWhen(true)] SimVarRegistration? variable, out double value)
         {

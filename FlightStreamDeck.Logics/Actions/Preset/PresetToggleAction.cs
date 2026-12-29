@@ -1,4 +1,4 @@
-﻿using FlightStreamDeck.Logics.Actions.Preset;
+using FlightStreamDeck.Logics.Actions.Preset;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
@@ -73,8 +73,9 @@ public abstract class PresetBaseAction : BaseAction<PresetToggleSettings>, Embed
         var settings = args.Payload.GetSettings<PresetToggleSettings>();
         await InitializeSettingsAsync(settings);
 
-        status = null;
+        status = flightConnector.RecentStatus;
         this.flightConnector.AircraftStatusUpdated += FlightConnector_AircraftStatusUpdated;
+        await UpdateImageAsync();
     }
 
     protected override Task OnWillDisappear(ActionEventArgs<AppearancePayload> args)

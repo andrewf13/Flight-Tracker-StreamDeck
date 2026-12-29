@@ -2,12 +2,14 @@ using SixLabors.Fonts;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Drawing;
 using SixLabors.ImageSharp.Drawing.Processing;
+using SixLabors.ImageSharp.Memory;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
 using System;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Security.Cryptography;
 
 namespace FlightStreamDeck.Logics;
 
@@ -54,8 +56,17 @@ public class ImageLogic : IImageLogic
 
     private static readonly FontFamily textFamily;
 
+    /// <summary>
+    /// Finished pictures by everything that affects how they look. Readings change many times a second
+    /// by less than a key shows, and pages are opened again and again, so most requests end here.
+    /// </summary>
+    private readonly ImageCache cache = new(256);
+
     static ImageLogic()
     {
+        // A key needs 80 KB while it is drawn. The default would hold on to far more than that.
+        Configuration.Default.MemoryAllocator = MemoryAllocator.Create(new MemoryAllocatorOptions { MaximumPoolSizeMegabytes = 8 });
+
         var fonts = new FontCollection();
         using var text = IconLibrary.Open("B612-Bold.ttf");
         textFamily = fonts.Add(text);
@@ -71,10 +82,16 @@ public class ImageLogic : IImageLogic
         string? imageOffFilePath = null, byte[]? imageOffBytes = null,
         bool highResolution = false, string? icon = null, bool hasState = true)
     {
+        var customBytes = active ? imageOnBytes : imageOffBytes;
+        var customPath = active ? imageOnFilePath : imageOffFilePath;
+        return cache.GetOrDraw((text, active, value, fontSize, CustomImageKey(customBytes, customPath), icon, hasState), () =>
+            DrawImage(text, active, value, fontSize, customPath, customBytes, icon, hasState));
+    }
+
+    private string DrawImage(string text, bool active, string? value, int? fontSize, string? customPath, byte[]? customBytes, string? icon, bool hasState)
+    {
         // Custom images keep their original layout, because they were made to sit behind it.
-        using var custom = active ?
-            LoadCustomImage(imageOnBytes, imageOnFilePath) :
-            LoadCustomImage(imageOffBytes, imageOffFilePath);
+        using var custom = LoadCustomImage(customBytes, customPath);
         if (custom != null)
         {
             custom.Mutate(ctx =>
@@ -141,7 +158,9 @@ public class ImageLogic : IImageLogic
     }
 
     /// <summary>Key that raises or lowers a value, e.g. HDG +</summary>
-    public string GetAdjustImage(string text, bool increase)
+    public string GetAdjustImage(string text, bool increase) => cache.GetOrDraw((text, increase), () => DrawAdjustImage(text, increase));
+
+    private static string DrawAdjustImage(string text, bool increase)
     {
         using var img = CreateTile(false);
         img.Mutate(ctx =>
@@ -154,7 +173,9 @@ public class ImageLogic : IImageLogic
     }
 
     /// <returns>Base64 image data</returns>
-    public string GetNumberImage(int number)
+    public string GetNumberImage(int number) => cache.GetOrDraw(number, () => DrawNumberImage(number));
+
+    private static string DrawNumberImage(int number)
     {
         using var img = CreateTile(false);
         img.Mutate(ctx => DrawText(ctx, number.ToString(), textFamily, 76, White, HALF, HALF));
@@ -164,14 +185,18 @@ public class ImageLogic : IImageLogic
     public string GetNavComImage(
         string type, bool dependant, string value1, string value2, bool showMainOnly = false,
         string? imageFilePath = null, byte[]? imageBytes = null,
-        bool highResolution = false)
+        bool highResolution = false) =>
+        cache.GetOrDraw((type, dependant, value1, value2, showMainOnly, CustomImageKey(imageBytes, imageFilePath)), () =>
+            DrawNavComImage(type, dependant, value1, value2, showMainOnly, imageFilePath, imageBytes));
+
+    private static string DrawNavComImage(string type, bool dependant, string value1, string value2, bool showMainOnly, string? imageFilePath, byte[]? imageBytes)
     {
         using var custom = LoadCustomImage(imageBytes, imageFilePath);
         using var img = custom ?? CreateTile(false);
 
         img.Mutate(ctx =>
         {
-            ctx.Resize(SIZE, SIZE);
+            if (custom != null) ctx.Resize(SIZE, SIZE);
 
             DrawText(ctx, type, textFamily, 25, dependant ? White : Muted, HALF, 28);
 
@@ -194,6 +219,14 @@ public class ImageLogic : IImageLogic
     }
 
     public string GetHorizonImage(double pitchInDegrees, double rollInDegrees)
+    {
+        // A quarter of a degree of pitch is one pixel, and so is half a degree of roll at the edge of the key
+        var pitch = Math.Round(pitchInDegrees * 4) / 4;
+        var roll = Math.Round(rollInDegrees * 2) / 2;
+        return cache.GetOrDraw((pitch, roll), () => DrawHorizonImage(pitch, roll));
+    }
+
+    private static string DrawHorizonImage(double pitchInDegrees, double rollInDegrees)
     {
         const float pixelsPerDegree = 4;
         // Positive pitch is nose down in SimConnect, which moves the horizon up.
@@ -236,13 +269,19 @@ public class ImageLogic : IImageLogic
     public string GetWindImage(double windDirectionInDegrees, double windVelocity, double headingInDegrees, bool relative)
     {
         var direction = ((int)Math.Round(windDirectionInDegrees) % 360 + 360) % 360;
-        var angle = relative ? windDirectionInDegrees - headingInDegrees : windDirectionInDegrees;
+        // Two degrees moves the tip of the arrow by one pixel
+        var angle = Math.Round((relative ? windDirectionInDegrees - headingInDegrees : windDirectionInDegrees) / 2) * 2;
+        var speed = Convert.ToInt32(windVelocity).ToString();
+        return cache.GetOrDraw((direction, angle, speed, relative), () => DrawWindImage(direction, angle, speed, relative));
+    }
 
+    private static string DrawWindImage(int direction, double angle, string speed, bool relative)
+    {
         using var img = CreateTile(false);
         img.Mutate(ctx =>
         {
             // Text down the left, so it never sits under the arrow
-            DrawText(ctx, Convert.ToInt32(windVelocity).ToString(), textFamily, 46, White, 38, 40, 54);
+            DrawText(ctx, speed, textFamily, 46, White, 38, 40, 54);
             DrawText(ctx, "KT", textFamily, 22, Muted, 40, 74);
             DrawText(ctx, direction.ToString("000") + "°", textFamily, 30, Cyan, 44, 112, 76);
 
@@ -269,12 +308,21 @@ public class ImageLogic : IImageLogic
 
     public string GetGenericGaugeImage(string text, double value, double min, double max, int? fontSize, string valueFormat, string? subValueText = null)
     {
-        const float start = 135, sweep = 270, radius = 56;
         var range = max - min;
         if (range <= 0) range = 1;
         var ratio = (float)Math.Clamp((value - min) / range, 0, 1);
         if (float.IsNaN(ratio)) ratio = 0;
         var over = value > max;
+
+        // The arc is about 264 pixels long, so finer steps than that cannot be seen
+        ratio = MathF.Round(ratio * 264) / 264;
+        var valueText = value.ToString(valueFormat);
+        return cache.GetOrDraw((text, valueText, ratio, over, fontSize, subValueText), () => DrawGaugeImage(text, valueText, ratio, over, fontSize, subValueText));
+    }
+
+    private static string DrawGaugeImage(string text, string valueText, float ratio, bool over, int? fontSize, string? subValueText)
+    {
+        const float start = 135, sweep = 270, radius = 56;
 
         using var img = CreateTile(false);
         img.Mutate(ctx =>
@@ -283,7 +331,7 @@ public class ImageLogic : IImageLogic
             if (ratio > 0.004f) DrawArc(ctx, over ? Red : Cyan, radius, start, sweep * ratio);
 
             var hasSub = !string.IsNullOrWhiteSpace(subValueText);
-            DrawText(ctx, value.ToString(valueFormat), textFamily, fontSize * 2 ?? 42, over ? Red : White, HALF, hasSub ? 58 : 70, 88);
+            DrawText(ctx, valueText, textFamily, fontSize * 2 ?? 42, over ? Red : White, HALF, hasSub ? 58 : 70, 88);
             if (hasSub) DrawText(ctx, subValueText, textFamily, 24, Muted, HALF, 88, 74);
             DrawText(ctx, text, textFamily, 25, Muted, HALF, 122, 76);
         });
@@ -302,6 +350,16 @@ public class ImageLogic : IImageLogic
         var range = max - min;
         range = range == 0 ? 1 : range;
 
+        // The bar is 112 pixels long, so a pointer has that many places to be
+        double Place(double value) => Math.Round(Math.Clamp((value - min) / range, 0, 1) * 112);
+        string Text(double value) => (displayAbsoluteValue ? Math.Abs(value) : value).ToString(valueFormat);
+        var look = (textTop, textBottom, Text(valueTop), Text(valueBottom), Place(valueTop), Place(valueBottom), InRange(valueTop), InRange(valueBottom));
+        return cache.GetOrDraw((look, horizontal, string.Join(',', splitGauge), chartWidth, chevronSize, hideHeaderTop, hideHeaderBottom), Draw);
+
+        bool InRange(double value) => value >= min && value <= max;
+
+        string Draw()
+        {
         using var img = CreateTile(false);
         img.Mutate(ctx =>
         {
@@ -343,7 +401,7 @@ public class ImageLogic : IImageLogic
             void DrawPointer(IImageProcessingContext ctx, bool top, string label, double value, bool hideHeader)
             {
                 if (string.IsNullOrEmpty(label)) return;
-                var inRange = value >= min && value <= max;
+                var inRange = InRange(value);
                 if (hideHeader && !inRange) return;
 
                 var ratio = (float)Math.Clamp((value - min) / range, 0, 1);
@@ -358,7 +416,7 @@ public class ImageLogic : IImageLogic
                     new PointF(px + size, tip + direction * size * 1.6f))));
 
                 var y = HALF + direction * 48;
-                var text = (displayAbsoluteValue ? Math.Abs(value) : value).ToString(valueFormat);
+                var text = Text(value);
                 if (string.IsNullOrWhiteSpace(label))
                 {
                     DrawText(ctx, text, textFamily, 32, inRange ? White : Red, HALF, y);
@@ -374,13 +432,20 @@ public class ImageLogic : IImageLogic
         });
 
         return img.ToBase64PNG();
+        }
     }
 
     #region Drawing
 
+    private static readonly DrawingOptions filled = new() { ShapeOptions = new ShapeOptions { IntersectionRule = IntersectionRule.NonZero } };
+
     private static IPath Tile() => RoundedRectangle(2, 2, SIZE - 4, SIZE - 4, 22);
 
-    private static Image<Rgba32> CreateTile(bool active, bool alert = false)
+    private static readonly Image<Rgba32> offTile = DrawTile(false, false), onTile = DrawTile(true, false), alertTile = DrawTile(true, true);
+
+    private static Image<Rgba32> CreateTile(bool active, bool alert = false) => (!active ? offTile : alert ? alertTile : onTile).Clone();
+
+    private static Image<Rgba32> DrawTile(bool active, bool alert)
     {
         var img = new Image<Rgba32>(SIZE, SIZE, Color.Black);
         var top = !active ? TileTop : alert ? AlertTop : ActiveTop;
@@ -414,8 +479,7 @@ public class ImageLogic : IImageLogic
     {
         if (icon == null) return;
         var matrix = Matrix3x2.CreateScale(size / 24f) * Matrix3x2.CreateTranslation(x - size / 2, y - size / 2);
-        var options = new DrawingOptions { ShapeOptions = new ShapeOptions { IntersectionRule = IntersectionRule.NonZero } };
-        ctx.Fill(options, color, icon.Transform(matrix));
+        ctx.Fill(filled, color, icon.Transform(matrix));
     }
 
     /// <summary>Largest font up to the given size that keeps the text inside the width</summary>
@@ -430,12 +494,13 @@ public class ImageLogic : IImageLogic
     {
         if (string.IsNullOrWhiteSpace(text)) return;
         var font = Fit(text, family, size, maxWidth);
-        ctx.DrawText(new RichTextOptions(font)
+        // Filling the outlines gives the same letters as DrawText in less than half the time
+        ctx.Fill(filled, color, TextBuilder.GenerateGlyphs(text, new TextOptions(font)
         {
             Origin = new PointF(x, y),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center
-        }, text, color);
+        }));
     }
 
     private static Color GetNamedColor(string name)
@@ -449,6 +514,14 @@ public class ImageLogic : IImageLogic
                 var color = System.Drawing.Color.FromName(name.Trim());
                 return Color.FromRgb(color.R, color.G, color.B);
         }
+    }
+
+    /// <summary>Changes when the picture does, including when a linked file is saved again</summary>
+    private static string? CustomImageKey(byte[]? imageBytes, string? imageFilePath)
+    {
+        if (imageBytes != null && imageBytes.Length > 0) return Convert.ToHexString(SHA1.HashData(imageBytes));
+        if (string.IsNullOrEmpty(imageFilePath) || !File.Exists(imageFilePath)) return null;
+        return imageFilePath + File.GetLastWriteTimeUtc(imageFilePath).Ticks;
     }
 
     private static Image? LoadCustomImage(byte[]? imageBytes, string? imageFilePath)

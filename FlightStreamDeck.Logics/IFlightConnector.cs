@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace FlightStreamDeck.Logics;
@@ -8,6 +8,14 @@ public interface IFlightConnector
     event EventHandler<AircraftStatusUpdatedEventArgs> AircraftStatusUpdated;
     event EventHandler<ToggleValueUpdatedEventArgs> GenericValuesUpdated;
     event EventHandler<InvalidEventRegisteredEventArgs> InvalidEventRegistered;
+
+    /// <summary>
+    /// Readings received in the last few seconds, so a key can show them the moment it appears.
+    /// </summary>
+    IReadOnlyDictionary<SimVarRegistration, double> RecentValues { get; }
+
+    /// <summary>The last aircraft status, if it is only a few seconds old.</summary>
+    AircraftStatus? RecentStatus { get; }
 
     void ApOff();
     void ApOn();

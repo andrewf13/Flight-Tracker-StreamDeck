@@ -1,4 +1,4 @@
-﻿using System.Timers;
+using System.Timers;
 
 namespace FlightStreamDeck.Logics.Actions;
 
@@ -11,7 +11,7 @@ public class NumberDisplayAction : BaseAction
 
     public NumberDisplayAction(IImageLogic imageLogic)
     {
-        timer = new Timer { Interval = 100 };
+        timer = new Timer { Interval = 30 };
         timer.Elapsed += Timer_Elapsed;
         this.imageLogic = imageLogic;
     }
@@ -36,6 +36,7 @@ public class NumberDisplayAction : BaseAction
 
     protected override async Task OnWillAppear(ActionEventArgs<AppearancePayload> args)
     {
+        await base.OnWillAppear(args);
         if (NumpadStorage.NumpadParams == null)
         {
             // User open the profile on their own

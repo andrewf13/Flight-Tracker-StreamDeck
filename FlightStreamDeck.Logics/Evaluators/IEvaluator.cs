@@ -1,10 +1,10 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 namespace FlightStreamDeck.Logics;
 
 public interface IExpression
 {
-    bool Evaluate(Dictionary<SimVarRegistration, double> values);
+    bool Evaluate(IReadOnlyDictionary<SimVarRegistration, double> values);
 }
 
 public interface IEvaluator

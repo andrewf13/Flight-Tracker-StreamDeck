@@ -1,4 +1,4 @@
-﻿using FlightStreamDeck.Logics.Actions.Preset;
+using FlightStreamDeck.Logics.Actions.Preset;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Runtime.InteropServices;
@@ -194,7 +194,7 @@ public abstract class PresetChangeAction : BaseAction<ValueChangeSettings>
         await base.OnWillAppear(args);
         await InitializeSettingsAsync(args.Payload.GetSettings<ValueChangeSettings>());
         await UpdateImageAsync();
-        status = null;
+        status = flightConnector.RecentStatus;
         this.flightConnector.AircraftStatusUpdated += FlightConnector_AircraftStatusUpdated;
     }
 

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Linq;
 using System.Net.Sockets;
@@ -46,18 +46,19 @@ public abstract class BaseAction<TSettings>(RegistrationParameters registrationP
         // Skip those, so Stream Deck only gets a picture that looks different.
         if (base64Image == lastImage) return;
 
+        lastImage = base64Image;
         try
         {
             await SetImageAsync(base64Image);
-            lastImage = base64Image;
         }
         catch (SocketException)
         {
-            // Ignore as we can't really do anything here
+            // It never arrived, so do not skip the next one
+            lastImage = null;
         }
         catch (WebSocketException)
         {
-            // Ignore as we can't really do anything here
+            lastImage = null;
         }
         catch (ObjectDisposedException)
         {
@@ -125,8 +126,18 @@ public abstract class BaseAction<TSettings>(RegistrationParameters registrationP
 
 public abstract class BaseAction : StreamDeckAction
 {
+    private string? lastImage = null;
+
+    protected override Task OnWillAppear(ActionEventArgs<AppearancePayload> args)
+    {
+        lastImage = null;
+        return base.OnWillAppear(args);
+    }
+
     public async Task SetImageSafeAsync(string? base64Image)
     {
+        if (base64Image != null && base64Image == lastImage) return;
+        lastImage = base64Image;
         try
         {
             await SetImageAsync(base64Image);
