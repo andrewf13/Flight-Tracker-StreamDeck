@@ -25,6 +25,7 @@ public interface IImageLogic
     public string GetWindImage(double windDirectionInDegrees, double windVelocity, double headingInDegrees, bool relative);
     string GetRunwayImage(Runways.RunwayView view, string? type, int column);
     string GetReportImage(Reports.ReportState state);
+    string GetPlaneImage(string? label, bool isKnown);
     string GetPhaseImage(Phases.FlightPhase phase, bool isChosen);
     string GetEmptyImage();
 }
@@ -56,7 +57,7 @@ public partial class ImageLogic : IImageLogic
     private static readonly Color Red = Color.ParseHex("#FF5F57");
 
     /// <summary>Things you should notice when they are on, so they light amber and not green.</summary>
-    private static readonly string[] alertIcons = ["brake", "warning", "caution", "starter", "pause"];
+    private static readonly string[] alertIcons = ["brake", "warning", "caution", "starter", "pause", "cover", "chock"];
 
     private static readonly FontFamily textFamily;
 

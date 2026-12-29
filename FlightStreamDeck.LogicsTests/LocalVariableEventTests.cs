@@ -28,6 +28,36 @@ public class LocalVariableEventTests
     }
 
     [DataTestMethod]
+    [DataRow("A:CAMERA STATE=2,3", "CAMERA STATE", "number", 2, 3)]
+    [DataRow("a:Chase Camera Zoom, percent-5", "CHASE CAMERA ZOOM", "percent", 50, 45)]
+    [DataRow("A:CAMERA VIEW TYPE AND INDEX:1=4", "CAMERA VIEW TYPE AND INDEX:1", "number", 0, 4)]
+    public void WritesTheSimsOwnVariables(string text, string name, string unit, double current, double expected)
+    {
+        Assert.IsTrue(LocalVariableEvent.TryParse(text, out var write));
+        Assert.AreEqual(new SimVarRegistration(name, unit), write.Variable);
+        Assert.AreEqual(expected, write.GetNext(current));
+    }
+
+    [TestMethod]
+    public void OneKeyCanDoSeveralThingsInOrder()
+    {
+        var done = new List<string>();
+        var connector = new Mock<IFlightConnector>();
+        connector.Setup(o => o.RecentValues).Returns(new Dictionary<SimVarRegistration, double>());
+        connector.Setup(o => o.RegisterToggleEvent(It.IsAny<System.Enum>(), It.IsAny<string>())).Returns(1u);
+        connector.Setup(o => o.SetSimValue(It.IsAny<SimVarRegistration>(), It.IsAny<double>())).Callback((SimVarRegistration v, double value) => done.Add($"{v.variableName}={value}")).Returns(true);
+        connector.Setup(o => o.Trigger(It.IsAny<System.Enum>(), It.IsAny<uint>())).Callback(() => done.Add("event"));
+        var manager = new SimEventManager(new LoggerFactory().CreateLogger<SimEventManager>(), connector.Object);
+
+        const string text = "A:CAMERA STATE=3; CLOSE_VIEW ;L:SW=1;";
+        manager.RegisterEvent(text);
+        Assert.IsTrue(manager.Trigger(text));
+        CollectionAssert.AreEqual(new[] { "CAMERA STATE=3", "event", "L:SW=1" }, done);
+        Assert.IsFalse(manager.Trigger("L:UNKNOWN;L:SW=1"));
+        Assert.AreEqual(4, done.Count);
+    }
+
+    [DataTestMethod]
     [DataRow("TOGGLE_NAV_LIGHTS")]
     [DataRow("L:")]
     [DataRow("L:SW=")]

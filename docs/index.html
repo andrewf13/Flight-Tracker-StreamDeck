@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flight Tracker for Stream Deck: getting started</title>
-<meta name="description" content="Fly Microsoft Flight Simulator from a Stream Deck. Pick your aircraft, download two files and go.">
+<meta name="description" content="Fly Microsoft Flight Simulator from a Stream Deck. Install one file, press MY PLANE and go.">
 <meta name="theme-color" content="#C9DCE8">
 <link rel="icon" href="images/icon.png">
 <link rel="stylesheet" href="style.css">
@@ -18,7 +18,7 @@
   <section class="top">
     <div class="say">
       <h1>Fly from your Stream&nbsp;Deck</h1>
-      <p>Lights, radios, autopilot and engine gauges for Microsoft Flight Simulator, on real keys. Pick your aircraft and try it here. Keys with a blue bar open a page.</p>
+      <p>Lights, radios, autopilot and engine gauges for Microsoft Flight Simulator, on real keys. Try any aircraft here first. Keys with a blue bar open a page.</p>
       <label for="find">Your aircraft</label>
       <input id="find" type="search" placeholder="Try TBM, A350 or Cessna" autocomplete="off" aria-controls="list">
       <ul id="list" aria-label="Aircraft"></ul>
@@ -33,17 +33,18 @@
 
   <section id="install">
     <h2>Install it</h2>
-    <p>You need Windows 10 or 11, the Stream Deck app 6.1 or later, and MSFS. The aircraft pages are made for the 15-key Stream Deck.</p>
+    <p>You need Windows 10 or 11, the Stream Deck app 6.6 or later, and MSFS. The aircraft pages are made for the 15-key Stream Deck.</p>
     <ol>
       <li><h3>Get the plugin</h3>
         <p>Download it and double-click it. The Stream Deck app asks before it installs.</p>
         <a class="button" href="https://github.com/andrewf13/Flight-Tracker-StreamDeck/releases/latest/download/tech.flighttracker.streamdeck.streamDeckPlugin">Download the plugin</a></li>
-      <li><h3>Get your aircraft</h3>
-        <p id="picked">Pick an aircraft above, then download its pages and double-click the file.</p>
-        <a class="button" id="get" href="https://github.com/andrewf13/Flight-Tracker-StreamDeck/tree/main/docs/profiles">See all the aircraft</a></li>
-      <li><h3>Go flying</h3>
-        <p>Load a flight and sit in the aircraft. The keys light up by themselves.</p></li>
+      <li><h3>Add Quick start</h3>
+        <p>Stream Deck offers to add a profile called Quick start. Say yes. It works in any aircraft.</p></li>
+      <li><h3>Press MY PLANE</h3>
+        <p>Start a flight and press it. It opens the pages for the aircraft you're in. Stream Deck asks before it adds them the first time.</p></li>
     </ol>
+    <p>Then press <b>PREFLIGHT</b> and take off everything that's amber, <b>ENGINE</b> and AUTO ON to start up, and <b>NOW</b> for the rest of the flight.</p>
+    <p class="note"><span id="picked">All the pages come with the plugin.</span> <a id="get" href="https://github.com/andrewf13/Flight-Tracker-StreamDeck/tree/main/docs/profiles">See all the files</a></p>
     <p class="note">Already use the original Flight Tracker? This takes its place and your own keys keep their settings. Back up your profiles first anyway.</p>
   </section>
 
@@ -66,6 +67,8 @@
       <li><b>Hold a radio key</b> to type a frequency. Press it to swap active and standby.</li>
       <li><b>Hold the heading number</b> to match the way you're pointing. On an Airbus, press to push the knob and hold to pull it.</li>
       <li><b>Hold plus or minus</b> to move heading and altitude faster.</li>
+      <li><b>Hold MY PLANE</b> to go back to Quick start.</li>
+      <li><b>Make your own multi-switch.</b> Put a semicolon between events and one key does them all.</li>
       <li><b>You don't need extras.</b> Navigraph, SimBrief and VATSIM are optional. The <a href="https://github.com/andrewf13/Flight-Tracker-StreamDeck/blob/main/docs/USERGUIDE.md#navigraph-simbrief-vatsim-and-other-extras">guide</a> says what works with them now and what's planned.</li>
       <li><b>Change anything.</b> Every key is an ordinary Stream Deck key, so drag, copy and delete as you like. The <a href="https://github.com/andrewf13/Flight-Tracker-StreamDeck/blob/main/docs/USERGUIDE.md">user guide</a> explains each setting.</li>
     </ul>

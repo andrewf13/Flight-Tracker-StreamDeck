@@ -2,10 +2,13 @@
 
 New to this? The [getting started page](https://andrewf13.github.io/Flight-Tracker-StreamDeck/) gets you flying with ready-made pages. Come back here when you want to change a key or make your own.
 
+- [Quick start](#quick-start)
 - [What the colours mean](#what-the-colours-mean)
 - [The keys](#the-keys)
 - [Generic Toggle Button](#generic-toggle-button)
 - [Switches inside an add-on aircraft](#switches-inside-an-add-on-aircraft)
+- [Walk-around](#walk-around)
+- [Cameras](#cameras)
 - [Navigraph, SimBrief, VATSIM and other extras](#navigraph-simbrief-vatsim-and-other-extras)
 - [Generic Gauge](#generic-gauge)
 - [Preset keys](#preset-keys)
@@ -15,6 +18,24 @@ New to this? The [getting started page](https://andrewf13.github.io/Flight-Track
 - [Report a problem](#report-a-problem)
 - [Your own pictures](#your-own-pictures)
 - [When something isn't working](#when-something-isnt-working)
+
+## Quick start
+
+1. Install the plugin and say yes to the **Quick start** profile.
+2. Start a flight.
+3. Press **MY PLANE**. It shows the aircraft you're in, and opens its pages. Stream Deck asks before it adds them the first time.
+
+For a first flight, three keys do most of the work:
+
+- **PREFLIGHT**: take off everything that's amber.
+- **ENGINE**: press AUTO ON and the sim starts the aircraft for you.
+- **NOW**: leave this open. Its keys change as you taxi, take off, cruise and land.
+
+If MY PLANE says OTHER, there are no pages for that aircraft yet. Quick start works in it anyway. Press REPORT to send us its name.
+
+To change aircraft, press FLIGHT, EXTRAS, then MY PLANE. Hold MY PLANE to go back to Quick start. The pages are for the 15-key Stream Deck. On other models the key shows a warning sign.
+
+The pages are yours to change. If you'd like to keep an aircraft's page as the first thing you see, choose its profile in the Stream Deck app.
 
 ## What the colours mean
 
@@ -39,6 +60,7 @@ Drag these from the **Flight Tracker** group in the Stream Deck app.
 | Increase value, Decrease value | Heading, altitude, speed, pressure and course. |
 | Preset Dial Buttons | The same values on a Stream Deck + dial. |
 | NAV & COM | Radios, with a number pad. |
+| My plane | Opens the ready-made pages for the aircraft you're in. |
 | Runway | The runway ahead across five keys, with your distance, height and crosswind. |
 | Report a problem | Sends us the plugin's log, and gives you a code to scan. |
 | Horizon Button, Wind Button | Just what they say. |
@@ -79,6 +101,10 @@ Detailed aircraft often ignore the sim's own events and keep their switches in v
 | `L:NAME+1` or `L:NAME-1` | Turn a knob by that much. Any number works, such as `+100` for altitude |
 | `L:NAME++` | Press and let go of a button that counts: 1 more, then 1 more again. The Fenix Airbuses use these |
 
+The sim's own variables work the same way if you start them with `A:`, as long as Microsoft lists them as settable. You can add a unit after a comma: `A:CHASE CAMERA ZOOM,percent+5`.
+
+**One key, several jobs.** Put `;` between them: `NAV_LIGHTS_SET;STROBES_SET` with `1` as the parameter turns both on. They're sent in order, and all get the same parameter.
+
 `L:` names also work in **Feedback value** and **Display value**.
 
 For example, the first battery on the FlyByWire A380 is `L:A32NX_OVHD_ELEC_BAT_1_PB_IS_AUTO` in both Toggle event and Feedback value.
@@ -94,6 +120,39 @@ PMDG aircraft use one event for everything, `ROTOR_BRAKE`, and a number that say
 - **Concorde.** NOSE moves the nose and visor. The sim treats them as flaps.
 - **F-35.** SCREENS puts a page on the second or third part of the big display. HOOK is the tail hook on the A and C. On the B it opens the lift fan doors.
 - **F-16.** AP PITCH steps through off, altitude hold and attitude hold.
+
+## Walk-around
+
+PREFLIGHT is on each aircraft's FLIGHT page, and on the first page of Quick start.
+
+| Key | What it does |
+|---|---|
+| IN / OUT | Gets you out of the aircraft, and back in. It sends Shift+C, the sim's normal key for this. If you've changed that in the sim, change it here too. |
+| WALK | A page of keys to walk, look around, run and crouch. Hold RUN to go back to walking. |
+| PITOT, STATIC, ENGINE, PROP, WINDSHLD, GEAR PIN | Amber while that cover or pin is still on. Press to take it off or put it back. |
+| CHOCKS | The same for the wheel chocks. |
+| OTHER | Any cover the aircraft has that isn't in the list above. |
+| ALL OFF | Takes everything off at once. |
+| LIGHTS | All the outside lights on, so you can check them as you walk. Hold for all off. |
+| PIT HEAT, FUEL | Pitot heat, and the total fuel. |
+
+Aircraft don't have all of these. A key for one that isn't there stays dark. Putting covers back only works on the ground, and before the sim's update 4 the covers only answer while you're outside.
+
+## Cameras
+
+CAMERA is beside PREFLIGHT. It uses the sim's own cameras in MSFS 2024.
+
+| Key | What it does |
+|---|---|
+| COCKPIT, OUTSIDE, FIXED, DRONE | Goes to that camera. The one you're using is green. FIXED is the set of cameras attached to the aircraft. |
+| PILOT, CLOSE, LANDING, COPILOT | A view from the cockpit. LANDING sits you higher. |
+| PANELS | Steps through close-ups of the instruments. |
+| ANGLES | Steps around the outside of the aircraft. |
+| ZOOM | Hold to keep going. |
+| RESET | Puts the camera back. Hold to reset the zoom as well. |
+| SMART | The smart camera, which follows points of interest. |
+
+**ChasePlane** runs its own cameras, so these keys will fight with it. Use the Stream Deck app's Hotkey action with the keys you set in ChasePlane, or this free [ChasePlane plugin](https://flyawaysimulation.com/downloads/files/25126/chaseplane-direct-stream-deck-plugin-and-profiles/).
 
 ## Navigraph, SimBrief, VATSIM and other extras
 
@@ -111,15 +170,20 @@ Anything that needs an account will be off until you turn it on.
 
 **VATSIM.** Tune with the COM1 key and set your squawk with XPDR on the RADIOS page. IDENT is there too. For push to talk, use the Stream Deck app's own Hotkey action with the key you chose in vPilot.
 
-**SayIntentions.AI.** You can make these keys yourself now with a Generic Toggle Button. Put the name in both **Toggle event** and **Feedback value**.
+**SayIntentions.AI.** Press EXTRAS, then SAY INT.
 
-| Name | On means |
+| Key | What it does |
 |---|---|
-| `L:SIAI_COPILOT` | The copilot handles the radio |
-| `L:SIAI_ATC_MASTER_OFF` | Its air traffic control is off. Use this on VATSIM |
-| `L:SIAI_TAXIPATH` | The taxi path is on |
+| COPILOT | The copilot handles the radio |
+| ATC OFF | Turns its air traffic control off. Use this on VATSIM |
+| TAXI LN | Shows the taxi path |
+| FREEZE | Freezes everything SayIntentions does |
+| CLR T/O, CLR LAND | Green once you're cleared to take off or land |
+| ON RADIO | Green while you're talking |
+| CREW, MECHANIC | Calls the cabin crew or the mechanic |
+| VOL | Steps the volume through 0, 25, 50, 75 and 100 |
 
-**GSX.** Its services can be read, not started. For example, `L:FSDT_GSX_BOARDING_STATE` in **Display value** shows how boarding is going, as a number.
+**GSX.** Press EXTRAS, then GSX. MENU opens the GSX menu, and the number keys pick from it. BOARD, REFUEL and DEPART are green while that service is under way. GSX doesn't publish these names, so tell us if a key does nothing.
 
 ## Generic Gauge
 
@@ -217,7 +281,7 @@ These keys come with the aircraft pages and have no settings. If you installed y
 
 ## Report a problem
 
-REPORT is on each aircraft's FLIGHT page, and on the home page of the Flight profile. When something looks wrong:
+REPORT is on each aircraft's FLIGHT page. When something looks wrong:
 
 1. Press it. After a moment it shows a code.
 2. Scan the code with your phone, say what went wrong, and send. Or hold the key to open the form on your PC.

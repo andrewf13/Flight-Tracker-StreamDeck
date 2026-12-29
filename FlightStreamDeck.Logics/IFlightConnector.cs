@@ -20,6 +20,9 @@ public interface IFlightConnector
     /// <summary>The simulator's name and version, and the folder name of the aircraft. Nothing when there is no sim.</summary>
     Task<(string? sim, string? aircraft)> DescribeSimAsync();
 
+    /// <summary>Everything the sim calls the aircraft: its folder, title, type and model. Nothing when there is no answer.</summary>
+    Task<string?> DescribeAircraftAsync();
+
     void ApOff();
     void ApOn();
     void ApToggle();

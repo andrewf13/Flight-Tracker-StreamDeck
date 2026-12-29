@@ -29,7 +29,12 @@ public class SimEventManager : IEventRegistrar, IEventDispatcher
 
     public (EventEnum eventEnum, bool isValid)? RegisterEvent(string? eventName)
     {
-        if (IsValid(eventName) && !IsLocalVariable(eventName))
+        if (LocalVariableEvent.Split(eventName) is { Length: > 1 } several)
+        {
+            foreach (var each in several) RegisterEvent(each);
+            return null;
+        }
+        if (IsValid(eventName) && !LocalVariableEvent.IsVariable(eventName))
         {
             eventName = NormalizeEventName(eventName);
             lock (registeredEvents)
@@ -93,7 +98,14 @@ public class SimEventManager : IEventRegistrar, IEventDispatcher
 
     public bool Trigger(string? eventName, uint value = 0)
     {
-        if (IsLocalVariable(eventName)) return WriteLocalVariable(eventName);
+        if (LocalVariableEvent.Split(eventName) is { Length: > 1 } several)
+        {
+            // Every one is sent, even after one that fails
+            var all = true;
+            foreach (var each in several) all &= Trigger(each, value);
+            return all;
+        }
+        if (LocalVariableEvent.IsVariable(eventName)) return WriteLocalVariable(eventName);
 
         if (IsValid(eventName))
         {
@@ -121,9 +133,6 @@ public class SimEventManager : IEventRegistrar, IEventDispatcher
     }
 
     public bool IsValid([NotNullWhen(true)] string? eventName) => !string.IsNullOrWhiteSpace(eventName);
-
-    private static bool IsLocalVariable([NotNullWhen(true)] string? eventName) =>
-        eventName?.TrimStart().StartsWith("L:", StringComparison.OrdinalIgnoreCase) == true;
 
     /// <summary>How long a step is remembered, in milliseconds. After that the sim's own value counts again.</summary>
     private const int StepMemoryMilliseconds = 500;

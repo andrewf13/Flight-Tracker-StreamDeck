@@ -4,14 +4,18 @@ Fly Microsoft Flight Simulator from an Elgato Stream Deck. Keys show what the ai
 
 ![The C152 page: lights, radios, flaps, carb heat, fuel and the runway page](docs/images/c152.png)
 
-**New here? Start with the [getting started page](https://andrewf13.github.io/Flight-Tracker-StreamDeck/).** Pick your aircraft and it gives you the two files you need.
+**New here? Start with the [getting started page](https://andrewf13.github.io/Flight-Tracker-StreamDeck/).** Install one file, press MY PLANE and fly.
 
 This is a fork of [nguyenquyhy/Flight-Tracker-StreamDeck](https://github.com/nguyenquyhy/Flight-Tracker-StreamDeck). The original did the hard part. This version adds:
 
 - **Ready-made pages for 136 aircraft.** Everything in MSFS 2024 up to the Aviator edition, plus popular add-ons:
   - Airliners: Fenix A320 family, FlyByWire A320 and A380, iniBuilds A350, Headwind A330-900neo, PMDG 737 and 777, and DC Designs Concorde.
   - Fighters: IndiaFoxtEcho F-35 and SC Designs F-16.
-- **New keys.** 78 icons, chosen to be read at a glance.
+- **One file to install.** All the pages come with the plugin. MY PLANE sees what you're flying and opens the right ones.
+- **The walk-around.** Covers, chocks and gear pins show amber until they're off. There are keys to walk around the aircraft too.
+- **Cameras.** Cockpit, outside, drone, pilot and copilot views, and zoom, one press each.
+- **GSX and SayIntentions.AI pages**, if you have them.
+- **New keys.** More than 80 icons, chosen to be read at a glance.
 - **The runway across the middle row.** See how far out you are, whether you're lined up and how much runway is left.
 - **Keys that follow the flight.** The NOW page shows what you need at this moment: lights and pressure while you taxi, the runway on final.
 - **Less work for your PC.** It only redraws a key when its picture changes.
@@ -27,13 +31,15 @@ This is a fork of [nguyenquyhy/Flight-Tracker-StreamDeck](https://github.com/ngu
 
 ## Install
 
-You need Windows 10 or 11, the Stream Deck app 6.1 or later, and MSFS.
+You need Windows 10 or 11, the Stream Deck app 6.6 or later, and MSFS.
 
 1. Download the [plugin](https://github.com/andrewf13/Flight-Tracker-StreamDeck/releases/latest/download/tech.flighttracker.streamdeck.streamDeckPlugin) and double-click it.
-2. Download your aircraft from [docs/profiles](docs/profiles) and double-click that too.
-3. Start the sim. The keys wake up once you're in the aircraft.
+2. Say yes when Stream Deck offers to add the **Quick start** profile.
+3. Start a flight, then press **MY PLANE**. The first time you open an aircraft's pages, Stream Deck asks if it can add them.
 
-The aircraft pages are laid out for the 15-key Stream Deck. The plugin itself runs on the other models, where you place the keys yourself.
+Quick start also works by itself in any aircraft, including ones without pages of their own. Hold MY PLANE to come back to it.
+
+You can still download one aircraft at a time from [docs/profiles](docs/profiles). The aircraft pages are laid out for the 15-key Stream Deck. The plugin itself runs on the other models, where you place the keys yourself.
 
 If you already use the original plugin, this one takes its place and your own keys keep their settings. Back up your profiles first anyway, in the Stream Deck app's settings.
 
@@ -68,7 +74,7 @@ deploy.bat
 - `tools/runways` packs the runway list from OurAirports.
 - `tools/bench` runs the plugin against a pretend simulator and measures it.
 - `report` is the website behind the REPORT key. [How it works](report/README.md).
-- To publish, push a tag such as `v0.59`. GitHub builds the plugin and makes a release.
+- To publish, push a tag such as `v0.60`. GitHub builds the plugin and makes a release.
 
 ## Licence and thanks
 

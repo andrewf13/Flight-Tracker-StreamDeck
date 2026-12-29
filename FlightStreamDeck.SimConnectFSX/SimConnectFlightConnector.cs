@@ -70,6 +70,7 @@ public class SimConnectFlightConnector : IFlightConnector
 
     private string? simName;
     private TaskCompletionSource<string>? aircraftFile;
+    private TaskCompletionSource<string>? aircraftTitle;
 
     private long pressedUntil = 0;
     private readonly SemaphoreSlim wakeUp = new(0, 1);
@@ -163,6 +164,7 @@ public class SimConnectFlightConnector : IFlightConnector
         simconnect.OnRecvSystemState += Simconnect_OnRecvSystemState;
 
         RegisterFlightStatusDefinition(simconnect);
+        RegisterAircraftDefinition(simconnect);
 
         simconnect.MapClientEventToSimEvent(EVENTS.AUTOPILOT_ON, "AUTOPILOT_ON");
         simconnect.MapClientEventToSimEvent(EVENTS.AUTOPILOT_OFF, "AUTOPILOT_OFF");
@@ -388,6 +390,14 @@ public class SimConnectFlightConnector : IFlightConnector
         }
     }
 
+    private static void RegisterAircraftDefinition(SimConnect simconnect)
+    {
+        simconnect.AddToDataDefinition(DEFINITIONS.AircraftData, "ATC TYPE", null, SIMCONNECT_DATATYPE.STRING32, 0.0f, SimConnect.SIMCONNECT_UNUSED);
+        simconnect.AddToDataDefinition(DEFINITIONS.AircraftData, "ATC MODEL", null, SIMCONNECT_DATATYPE.STRING32, 0.0f, SimConnect.SIMCONNECT_UNUSED);
+        simconnect.AddToDataDefinition(DEFINITIONS.AircraftData, "TITLE", null, SIMCONNECT_DATATYPE.STRING256, 0.0f, SimConnect.SIMCONNECT_UNUSED);
+        simconnect.RegisterDataDefineStruct<AircraftDataStruct>(DEFINITIONS.AircraftData);
+    }
+
     private void RegisterFlightStatusDefinition(SimConnect simconnect)
     {
         void AddToFlightStatusDefinition(string simvar, string unit, SIMCONNECT_DATATYPE type)
@@ -461,6 +471,10 @@ public class SimConnectFlightConnector : IFlightConnector
         // Must be general SimObject information
         switch (data.dwRequestID)
         {
+            case (uint)DATA_REQUESTS.AIRCRAFT_DATA:
+                aircraftTitle?.TrySetResult(data.dwData[0] is AircraftDataStruct o ? $"{o.Title} | {o.Type} | {o.Model}" : "");
+                break;
+
             case (uint)DATA_REQUESTS.FLIGHT_STATUS:
                 {
                     var flightStatus = data.dwData[0] as FlightStatusStruct?;
@@ -585,15 +599,36 @@ public class SimConnectFlightConnector : IFlightConnector
     public async Task<(string? sim, string? aircraft)> DescribeSimAsync()
     {
         if (simconnect is not { } sim || simName == null) return (null, null);
-        var answer = aircraftFile = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        try
+        return (simName, ReportService.AircraftName(await AskAsync(ref aircraftFile, () => sim.RequestSystemState(DATA_REQUESTS.AIRCRAFT_FILE, "AircraftLoaded"))));
+    }
+
+    public async Task<string?> DescribeAircraftAsync()
+    {
+        if (simconnect is not { } sim || simName == null) return null;
+        var file = AskAsync(ref aircraftFile, () => sim.RequestSystemState(DATA_REQUESTS.AIRCRAFT_FILE, "AircraftLoaded"));
+        var title = AskAsync(ref aircraftTitle, () => sim.RequestDataOnSimObjectType(DATA_REQUESTS.AIRCRAFT_DATA, DEFINITIONS.AircraftData, 0, SIMCONNECT_SIMOBJECT_TYPE.USER));
+        // The folder above it is the maker's, and the file name says nothing
+        var names = new[] { ReportService.AircraftName(await file), await title }.Where(o => !string.IsNullOrWhiteSpace(o));
+        return string.Join(" | ", names) is { Length: > 0 } text ? text : null;
+    }
+
+    /// <summary>Asks the sim for a text and waits up to a second for it. Two that ask at once get the same answer.</summary>
+    private Task<string?> AskAsync(ref TaskCompletionSource<string>? waiting, Action ask)
+    {
+        if (waiting is not { Task.IsCompleted: false } answer) answer = waiting = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        return WaitAsync(answer);
+
+        async Task<string?> WaitAsync(TaskCompletionSource<string> answer)
         {
-            sim.RequestSystemState(DATA_REQUESTS.AIRCRAFT_FILE, "AircraftLoaded");
-            return (simName, ReportService.AircraftName(await answer.Task.WaitAsync(TimeSpan.FromSeconds(1))));
-        }
-        catch (Exception ex) when (ex is TimeoutException or COMException)
-        {
-            return (simName, null);
+            try
+            {
+                ask();
+                return await answer.Task.WaitAsync(TimeSpan.FromSeconds(1));
+            }
+            catch (Exception ex) when (ex is TimeoutException or COMException)
+            {
+                return null;
+            }
         }
     }
 

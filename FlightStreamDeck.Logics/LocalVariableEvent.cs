@@ -16,6 +16,8 @@ namespace FlightStreamDeck.Logics;
 /// <item><c>L:NAME+1</c> and <c>L:NAME-1</c> turn a knob by that much</item>
 /// <item><c>L:NAME++</c> presses and lets go of a button that counts: one more, then one more again</item>
 /// </list>
+/// The sim's own settable variables work the same way with <c>A:</c>, such as <c>A:CAMERA STATE=2,3</c>.
+/// They can have a unit: <c>A:CHASE CAMERA ZOOM,percent+5</c>.
 /// </summary>
 public class LocalVariableEvent
 {
@@ -34,24 +36,38 @@ public class LocalVariableEvent
     /// <summary>Whether the next value depends on the current one</summary>
     public bool NeedsCurrentValue => IsStep || (!IsPush && values.Length > 1);
 
-    private LocalVariableEvent(string name, double[] values, bool isPush, double step = 0)
+    private LocalVariableEvent(SimVarRegistration variable, double[] values, bool isPush, double step = 0)
     {
-        Variable = new SimVarRegistration(name, "number");
+        Variable = variable;
         this.values = values;
         IsPush = isPush;
         this.step = step;
     }
 
-    private static readonly Regex StepPattern = new(@"^(L:.*?[^+\-\s]\s*)(\+\+|[+-]\d+(?:\.\d+)?)$", RegexOptions.Compiled);
+    private static readonly Regex StepPattern = new(@"^([LA]:.*?[^+\-\s]\s*)(\+\+|[+-]\d+(?:\.\d+)?)$", RegexOptions.Compiled);
+
+    public static bool IsVariable([NotNullWhen(true)] string? text) =>
+        text?.TrimStart() is { } start && (start.StartsWith("L:", StringComparison.OrdinalIgnoreCase) || start.StartsWith("A:", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>One key can do several things, with <c>;</c> between them</summary>
+    public static string[] Split(string? text) => (text ?? "").Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>L: variables keep their prefix. The sim takes its own without one, and with a unit.</summary>
+    private static SimVarRegistration GetVariable(string name)
+    {
+        if (name[0] == 'L') return new(name, "number");
+        var parts = name[2..].Split(',', 2, StringSplitOptions.TrimEntries);
+        return new(parts[0].ToUpperInvariant(), parts.Length == 2 && parts[1] != "" ? parts[1] : "number");
+    }
 
     public static bool TryParse(string? text, [NotNullWhen(true)] out LocalVariableEvent? result)
     {
         result = null;
         text = text?.Trim();
-        if (text == null || !text.StartsWith("L:", StringComparison.OrdinalIgnoreCase)) return false;
+        if (!IsVariable(text)) return false;
 
         var parts = text.Split('=', 2);
-        var name = "L:" + parts[0][2..].Trim();
+        var name = $"{char.ToUpperInvariant(text[0])}:{parts[0][2..].Trim()}";
         var isPush = parts.Length == 1 && name.EndsWith('!');
         if (isPush) name = name[..^1].TrimEnd();
         if (name.Length == 2) return false;
@@ -61,7 +77,7 @@ public class LocalVariableEvent
             var isCount = match.Groups[2].Value == "++";
             var step = isCount ? 1 : double.Parse(match.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture);
             if (step == 0) return false;
-            result = new LocalVariableEvent(match.Groups[1].Value.TrimEnd(), [], isCount, step);
+            result = new LocalVariableEvent(GetVariable(match.Groups[1].Value.TrimEnd()), [], isCount, step);
             return true;
         }
 
@@ -76,7 +92,7 @@ public class LocalVariableEvent
             }
         }
 
-        result = new LocalVariableEvent(name, values, isPush);
+        result = new LocalVariableEvent(GetVariable(name), values, isPush);
         return true;
     }
 

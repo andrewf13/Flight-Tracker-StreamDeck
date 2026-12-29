@@ -162,3 +162,30 @@ def entry(row):
 
 
 ALL = [entry(r) for r in LIST]
+
+# What the sim calls each aircraft, for the MY PLANE key. The key looks for these in the folder name, title and model.
+# The longest match wins, and with + every part has to be there. Spaces, dashes and capitals don't matter.
+MATCH = {
+ 'l39': 'l39|l39c|albatros', 'at802': 'at802|at 802a|air tractor', 'a310': 'a310|a310 300', 'a320': 'a320|a320neo|a320 neo|a320 v2|a20n', 'a321': 'a321|a321neo|a321lr|a321 lr|a21n',
+ 'a330': 'a330|a330 200|a330 300|a332|a333', 'beluga': 'beluga|beluga xl|a330 743l|a330 beluga', 'a400m': 'a400m|a400', 'h125': 'h125|as350|as50', 'skyship': 'skyship|skyship600|airship industries',
+ 'midnight': 'midnight|archer midnight', 's1s': 's1s|pitts s1|pitts s1s', 's2s': 's2s|pitts|pitts s2s', 'g36': 'g36|bonanza g36|be36|bonanza', 'b350': 'b350|b350i|king air 350|king air 350i|kingair350|be350',
+ 'b407': '407|b407|bell 407|bell407', 'b737': '737 max 8|737max|737 max|b38m|b737 max 8|b737max', 'b748': '747 8i|747 8|b748|b747 8i|747', 'fa18': 'fa18|f18|fa18e|f a 18e|super hornet|f18e',
+ 'c152': 'c152|cessna 152|152', 'c172': 'c172|cessna 172|c172sp|172|skyhawk', 'c208': 'c208|c208b|208b|caravan|grand caravan', 'c400': 'c400|cessna 400|corvalis|cessna c400', 'cj4': 'cj4|citation cj4|c25c',
+ 'hawk': 'hawk arrow|hawk arrow ii|hawkarrow', 'sf50': 'sf50|vision jet|visionjet', 'nxcub': 'nxcub|nx cub', 'xcub': 'xcub|x cub', 'jn4': 'jn4|jn4d|jenny|curtiss jn4', 'tbm': 'tbm930|tbm 930|tbm9|tbm',
+ 'cl415': 'cl415|cl 415|cl4 15', 'dhc2': 'dhc2|beaver', 'dhc6': 'dhc6|twin otter|twinotter', 'dg1001': 'dg1001|dg1001e', 'ls8': 'ls8|ls8 18', 'da40': 'da40|da40ng|da40 ng', 'da62': 'da62', 'dc3': 'dc3|dc 3', 'draco': 'draco|draco x',
+ 's64': 's64|s64f|air crane|aircrane|skycrane', 'e330': 'e330|e330lt|extra 330|extra330|330lt', 'a10': 'a10|a10c|thunderbolt|warthog', 'ctsl': 'ctsl', 'goose': 'goose|g21|g21a', 'cabri': 'cabri|cabri g2|cabrig2',
+ 'es30': 'es30|heart aerospace', 'balloon': 'balloon|hot air balloon|hotairballoon', 'h4': 'h4 hercules|hughes h4|spruce goose|h4', 'a5': 'icon a5|icona5|a5', 'jetson': 'jetson|jetson one', 'vl3': 'vl3', 'joby': 'joby|joby s4',
+ 'm24': 'm24|m24 orion|magni', 'mxsr': 'mxsr|mxs r|mxs', 'p51': 'p51|p51d|mustang', 't6': 't6|t6g|t6 texan|texan', 'pc6': 'pc6|porter', 'pc12': 'pc12|pc12ngx', 'rascal': 'rascal|sky rascal|powrachute', 'cap10': 'cap10|cap10c',
+ 'dr400': 'dr400|dr400 100|robin dr400', 'r66': 'r66|robinson r66', 'stlouis': 'spirit of st louis|st louis|ryan nyp|saint louis', 's12g': 's12g|s12 g|stemme|s12', 'velocity': 'volocity|volocopter', 'wright': 'wright flyer|wrightflyer|wright',
+ 'edge540': 'edge540|edge 540', 'savage': 'savage cub|savagecub|savage', 'hu16': 'hu16|hu16b|albatross', 'g58': 'g58|baron|baron g58|be58', 'c152a': 'c152 aerobat|152 aerobat|c152aero|aerobat|a152', 'c172c': 'c172 classic|172 classic|c172sp classic|172 skyhawk classic|c172 skyhawk classic',
+ 'c188': 'c188|agtruck|ag truck|c188b', 'c404': 'c404|404 titan|c404 titan', 'c408': 'c408|skycourier|sky courier', 'da40t': 'da40tdi|da40 tdi', 'dv20': 'dv20|katana', 'seastar': 'seastar|sea star', 'h225': 'h225|ec225', 'c90': 'c90|c90gtx|king air c90|kingairc90|be9l',
+ 'b744t': 'supertanker|global supertanker|747+tanker', 'b744l': 'dreamlifter|lcf|747 lcf|747 400 lcf', 'b787': '787 10|b787 10|b787|787|b78x', 'c17': 'c17|c17a|globemaster', 'ch47': 'ch47|ch47d|chinook', 'longitude': 'longitude|citation longitude|c700', 'sr22': 'sr22|sr22t', 'pc24': 'pc24',
+ 'taurus': 'taurus|taurus m', 'sw121': 'sw121|sw 121|virus sw|virus', 's340': 's340|saab 340|saab340|s340b|340b', 'norden': 'norden|savage norden', 'shock': 'shock ultra|savage shock|shockultra|shock',
+ 'ae45': 'ae45', 'ae145': 'ae145', 'an2': 'an2', 'an225': 'an225|mriya', 'atr42': 'atr42|atr 42|atr 42 600|at46', 'atr72': 'atr72|atr 72|atr 72 600|at76', 'v35': 'v35|v35b|bonanza v35', 'd17': 'd17|d17s|staggerwing|model 17', 'b18': 'twin beech|beech 18|beech18|model 18|c45|twinbeech',
+ 'b47': 'bell 47|bell47|bell 47j|47j|b47j', 'b307': 'b307|307 stratoliner|stratoliner', 'b707': 'b707|707|707 320c', 'c195': 'c195|cessna 195', 'c207': 'c207|t207|t207a|cessna 207', 'c46': 'c46|c46f|commando', 'dhc4': 'dhc4|caribou', 'wal': 'do j|doj|dornier wal|do j wal|wal', 'do31': 'do31|do 31',
+ 'dox': 'do x|dox|dornier do x', 'c47': 'c47|c47d|skytrain', 'cg4a': 'cg4a|cg4|waco cg4a', 'fw200': 'fw200|fw 200|condor', 'f7': 'fokker f vii|fokker fvii|f vii|fvii|fokker f7', 'trimotor': 'trimotor|tri motor|4at', 'geebee': 'gee bee|geebee', 'f13': 'junkers f13|junkers f 13|f13', 'ju52': 'ju52|ju 52|ju52 3m',
+ 'late631': 'late 631|latecoere 631|latecoere|late631', 'mu2': 'mu2|mu 2|mu2b', 'saab17': 'saab 17|saab b17|saab17|b17a', 's55': 's55|savoia marchetti|savoia', 'skyvan': 'skyvan|sc7', 'wasp': 'westland wasp|westland scout|wasp|scout', 'a350': 'a350|a350 900|a350 1000|a359|a35k', 'a380': 'a380|a380x|a380 842|a388|flybywire+a380',
+ 'a32nx': 'flybywire+a320|flybywire+a320neo|flybywire+a320 neo|flybywire+a20n|fbw+a320|a32nx', 'fenix': 'fenix|fnx|fnx320|fenix+a320|fenix+a319|fenix+a321|fnx+a320|fnx+a319|fnx+a321', 'a339': 'a330neo|a330 900|a330 900neo|a339|a339x|headwind+a330|headwind+a330 900', 'concorde': 'concorde',
+ 'pmdg737': 'pmdg+737|pmdg+737 600|pmdg+737 700|pmdg+737 800|pmdg+737 900', 'pmdg777': 'pmdg+777|777|b777|77w', 'f16': 'f16|f16c|f16d|fighting falcon|viper+f16', 'f35': 'f35|f35a|f35b|f35c|lightning ii',
+}
+assert set(MATCH) == {a['id'] for a in ALL}, set(MATCH) ^ {a['id'] for a in ALL}

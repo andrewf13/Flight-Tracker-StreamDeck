@@ -27,6 +27,12 @@ def BACK(label): return dict(kind='back', label=label, icon='back')
 def RWY(typ): return dict(kind='runway', uuid=P+'runway', name='Runway', s=dict(Type=typ), demo=[3.4, 0, 1140])
 PHASE = dict(kind='phase', uuid=P+'phase', name='Phase of flight', s={})
 def NOW(by): return dict(kind='now', uuid=P+'now', name='Key for now', by=by, s=dict(Keys={phase: dict(UUID=k['uuid'], Settings=k['s']) for phase, k in by.items()}))
+def PLANE(demo): return dict(kind='plane', uuid=P+'plane', name='My plane', s={}, demo=demo)
+def HOTKEY(label, icon, code, shift=False, ctrl=False):
+    """A keyboard shortcut, sent by the Stream Deck app itself. For the few things the sim gives plugins no way to do."""
+    key = lambda **k: dict(dict(KeyCmd=False, KeyCtrl=False, KeyModifiers=0, KeyOption=False, KeyShift=False, NativeCode=146, QTKeyCode=33554431, VKeyCode=-1), **k)
+    first = key(KeyShift=shift, KeyCtrl=ctrl, KeyModifiers=shift + 2 * ctrl, NativeCode=code, QTKeyCode=code, VKeyCode=code)
+    return dict(kind='hotkey', uuid='com.elgato.streamdeck.system.hotkey', name='Hotkey', label=label, icon=icon, s=dict(Coalesce=True, Hotkeys=[first, key(), key(), key()]))
 REPORT = dict(kind='report', uuid=P+'report', name='Report a problem', s={})
 HORIZON = dict(kind='horizon', uuid=P+'artificial.horizon', name='Horizon Button', s={}, demo=[-4, 8])
 WIND = dict(kind='wind', uuid=P+'wind.direction', name='Wind Button', s={}, demo=[230, 14])

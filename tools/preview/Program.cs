@@ -42,7 +42,7 @@ if(args.Length==2){ // <pages.json> <out dir>
      "radio"=>Img(L.GetNavComImage(S(s,"Type"),true,d[0].GetString()!,d[1].GetString()!,S(s,"Type")=="XPDR")),
      "gauge"=>Img(L.GetGenericGaugeImage(S(s,"Header"),d.GetDouble(),double.Parse(S(s,"MinValue")),Max(k,s),null,"F"+S(s,"ValuePrecision"))),
      "tanks"=>Img(L.GetCustomGaugeImage("L","R",D(0),D(1),0,Max(k,s),"F"+S(s,"ValuePrecision"),true,S(s,"ChartSplitValue").Split(','),13,3,false,false,false)),
-     "horizon"=>Img(L.GetHorizonImage(D(0),D(1))),"wind"=>Img(L.GetWindImage(D(0),D(1),0,false)),"runway"=>Img(L.GetRunwayImage(Final(D(0),D(1),D(2)),S(s,"Type"),0)),"report"=>Img(L.GetReportImage(ReportState.Ready)),"phase"=>Img(L.GetPhaseImage(Enum.Parse<FlightPhase>(S(k,"phase")),false)),_=>throw new Exception(kind)};
+     "horizon"=>Img(L.GetHorizonImage(D(0),D(1))),"wind"=>Img(L.GetWindImage(D(0),D(1),0,false)),"runway"=>Img(L.GetRunwayImage(Final(D(0),D(1),D(2)),S(s,"Type"),0)),"report"=>Img(L.GetReportImage(ReportState.Ready)),"plane"=>Img(L.GetPlaneImage(dv,dv!=null)),"hotkey"=>Img(L.GetImage(S(k,"label"),false,icon:S(k,"icon"),hasState:false)),"phase"=>Img(L.GetPhaseImage(Enum.Parse<FlightPhase>(S(k,"phase")),false)),_=>throw new Exception(kind)};
     if(S(k,"tile")!="") im.SaveAsPng($"{outd}/tiles/{S(k,"tile")}.png"); }
    o.Mutate(c=>c.DrawImage(im,new Point(32+i%5*160,32+i/5*160),1)); }
   o.SaveAsPng($"{outd}/pages/{pg.Name}.png"); }

@@ -65,5 +65,5 @@ def tbm(back=''):
 
 
 def home(folders): return [
-    *folders, F('RADIOS', 'radio', 'radios'), HORIZON, WIND, READ['IAS'], READ['ALT'], READ['HDG'],
-    RATE, T('PAUSE', 'PAUSE_TOGGLE'), T('ZULU', disp='ZULU TIME', prec=1, demo='21:47Z'), REPORT, F('RUNWAY', 'landing', 'runway')]
+    *folders, F('RADIOS', 'radio', 'radios'), *[F(h, c, 'home_' + p) for h, c, p in (('PREFLIGHT', 'walk', 'preflight'), ('CAMERA', 'camera', 'camera'), ('EXTRAS', 'settings', 'extras'))],
+    F('RUNWAY', 'landing', 'runway'), T('PAUSE', 'PAUSE_TOGGLE'), HORIZON, WIND, READ['IAS'], READ['ALT'], REPORT]

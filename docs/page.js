@@ -1,12 +1,12 @@
 const $ = id => document.getElementById(id);
 const GROUPS = { Standard: 'Standard', Deluxe: 'Deluxe', 'Premium Deluxe': 'Premium Deluxe', Aviator: 'Aviator', 'Add-on': 'Add-on' };
-const note = a => a.name === 'Flight' ? 'C152, TBM, A350, A380' : GROUPS[a.edition];
+const note = a => a.name === 'Flight' ? 'C152, TBM, A350, A380' : a.name === 'Quick start' ? 'Any aircraft' : GROUPS[a.edition];
 let craft, page, trail;
 
 function open(a, first = 0) {
   craft = a; trail = [];
   turn(first);
-  $('picked').textContent = `Download the ${a.name === 'Flight' ? 'Flight pages' : a.name + ' pages'} and double-click the file.`;
+  $('picked').textContent = 'All the pages come with the plugin. You can also get one set by itself.';
   $('get').href = 'profiles/' + a.file;
   $('get').setAttribute('download', '');
   $('get').textContent = 'Download ' + a.name.replace(/ \(.*/, '');
@@ -50,4 +50,4 @@ function list() {
 $('find').oninput = list;
 $('find').onkeydown = e => { if (e.key === 'Enter') $('list').querySelector('button')?.click(); };
 list();
-open(AIRCRAFT.find(a => a.name === 'Cessna 152') ?? AIRCRAFT[0]);
+open(AIRCRAFT.find(a => a.name === 'Quick start') ?? AIRCRAFT[0]);

@@ -71,13 +71,13 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
     private Timer? timer = null;
 
     private string? toggleEvent = null;
-    private SimVarRegistration? toggleEventLocalVariable = null;
+    private SimVarRegistration[] toggleEventLocalVariables = [];
     private uint? toggleEventDataUInt = null;
     private SimVarRegistration? toggleEventDataVariable = null;
     private double? toggleEventDataVariableValue = null;
 
     private string? holdEvent = null;
-    private SimVarRegistration? holdEventLocalVariable = null;
+    private SimVarRegistration[] holdEventLocalVariables = [];
     private uint? holdEventDataUInt = null;
     private SimVarRegistration? holdEventDataVariable = null;
     private double? holdEventDataVariableValue = null;
@@ -142,8 +142,8 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
 
         var newToggleEvent = settings.ToggleValue;
         (var newToggleEventDataUInt, var newToggleEventDataVariable) = GetUIntOrVariable(settings.ToggleValueData);
-        var newToggleEventLocalVariable = GetLocalVariable(settings.ToggleValue);
-        var newHoldEventLocalVariable = GetLocalVariable(settings.HoldValue);
+        var newToggleEventLocalVariables = GetLocalVariables(settings.ToggleValue);
+        var newHoldEventLocalVariables = GetLocalVariables(settings.HoldValue);
         var newHoldEvent = settings.HoldValue;
         (var newHoldEventDataUInt, var newHoldEventDataVariable) = GetUIntOrVariable(settings.HoldValueData);
 
@@ -161,16 +161,16 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
             || newDisplayValue != displayVariable
             || newToggleEventDataVariable != toggleEventDataVariable
             || newHoldEventDataVariable != holdEventDataVariable
-            || newToggleEventLocalVariable != toggleEventLocalVariable
-            || newHoldEventLocalVariable != holdEventLocalVariable
+            || !newToggleEventLocalVariables.SequenceEqual(toggleEventLocalVariables)
+            || !newHoldEventLocalVariables.SequenceEqual(holdEventLocalVariables)
             )
         {
             DeRegisterValues();
         }
 
         toggleEvent = newToggleEvent;
-        toggleEventLocalVariable = newToggleEventLocalVariable;
-        holdEventLocalVariable = newHoldEventLocalVariable;
+        toggleEventLocalVariables = newToggleEventLocalVariables;
+        holdEventLocalVariables = newHoldEventLocalVariables;
         toggleEventDataUInt = newToggleEventDataUInt;
         toggleEventDataVariable = newToggleEventDataVariable;
         holdEvent = newHoldEvent;
@@ -186,8 +186,10 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
     }
 
     /// <summary>A switch written as L:NAME has to be read too, so a press knows which way to flip it</summary>
-    private static SimVarRegistration? GetLocalVariable(string? eventName) =>
-        LocalVariableEvent.TryParse(eventName, out var write) && write.NeedsCurrentValue ? write.Variable : null;
+    private static SimVarRegistration[] GetLocalVariables(string? eventNames) =>
+        LocalVariableEvent.Split(eventNames)
+            .Select(o => LocalVariableEvent.TryParse(o, out var write) && write.NeedsCurrentValue ? write.Variable : null)
+            .OfType<SimVarRegistration>().Distinct().ToArray();
 
     private (uint? number, SimVarRegistration? variable) GetUIntOrVariable(string? value)
     {
@@ -331,8 +333,8 @@ public class GenericToggleAction : BaseAction<GenericToggleSettings>, EmbedLinkL
         if (displayVariable != null) variables.Add(displayVariable);
         if (toggleEventDataVariable != null) variables.Add(toggleEventDataVariable);
         if (holdEventDataVariable != null) variables.Add(holdEventDataVariable);
-        if (toggleEventLocalVariable != null) variables.Add(toggleEventLocalVariable);
-        if (holdEventLocalVariable != null) variables.Add(holdEventLocalVariable);
+        variables.AddRange(toggleEventLocalVariables);
+        variables.AddRange(holdEventLocalVariables);
 
         if (variables.Count > 0)
         {
