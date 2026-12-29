@@ -58,7 +58,7 @@ The example column makes a key that shows the heading bug and, when pressed, set
 
 **Feedback value** can compare. `FLAPS HANDLE INDEX==2` lights the key at the second flap setting. You can use `==`, `!=`, `>`, `<`, `>=` and `<=`, with a number or another variable on the right.
 
-**Finding names.** Microsoft lists every [event](https://docs.flightsimulator.com/html/Programming_Tools/Event_IDs/Event_IDs.htm) and every [variable](https://docs.flightsimulator.com/html/Programming_Tools/SimVars/Simulation_Variables.htm). Events work as listed. Variables must also be in [KnownVariables.cs](../FlightStreamDeck.Logics/KnownVariables.cs), except `L:` ones.
+**Finding names.** Microsoft lists every [event](https://docs.flightsimulator.com/html/Programming_Tools/Event_IDs/Event_IDs.htm) and every [variable](https://docs.flightsimulator.com/html/Programming_Tools/SimVars/Simulation_Variables.htm). Both work as listed.
 
 ## Switches inside an add-on aircraft
 
