@@ -12,7 +12,10 @@ enum DEFINITIONS
 {
     AircraftData,
     FlightStatus,
-    GenericData
+    GenericData,
+    Frame,
+    Place,
+    Resume
 }
 
 internal enum DATA_REQUESTS
@@ -24,7 +27,8 @@ internal enum DATA_REQUESTS
     ENVIRONMENT_DATA,
     FLIGHT_PLAN,
     TOGGLE_VALUE_DATA,
-    AIRCRAFT_FILE
+    AIRCRAFT_FILE,
+    FRAME
 }
 
 public enum EVENTS
@@ -67,6 +71,19 @@ struct AircraftDataStruct
     public string Model;
     [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
     public string Title;
+}
+
+[StructLayout(LayoutKind.Sequential, Pack = 1)]
+struct PlaceStruct
+{
+    public double Latitude, Longitude, Altitude, Pitch, Bank, Heading;
+}
+
+[StructLayout(LayoutKind.Sequential, Pack = 1)]
+struct FrameStruct
+{
+    public PlaceStruct Place;
+    public double IsOnGround, VerticalSpeed, Airspeed, Flaps, Gear, Spoilers, Camera;
 }
 
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi, Pack = 1)]

@@ -44,6 +44,7 @@ services.AddSingleton<SimVarManager>();
 services.AddSingleton<FlightStreamDeck.Logics.Runways.RunwayTracker>();
 services.AddSingleton<PhaseTracker>();
 services.AddSingleton<ReportService>();
+services.AddSingleton<FlightStreamDeck.Logics.Replays.ReplayService>();
 services.AddTransient<IEventRegistrar>(services => services.GetRequiredService<SimEventManager>());
 services.AddTransient<IEventDispatcher>(services => services.GetRequiredService<SimEventManager>());
 services.AddPresetLogics();
@@ -60,9 +61,12 @@ host.Services.GetRequiredService<IStreamDeckActionRegistry>().RegisterAll(typeof
 
 // Started now, so it knows which keys were pressed before the REPORT key
 host.Services.GetRequiredService<ReportService>();
+host.Services.GetRequiredService<FlightStreamDeck.Logics.Replays.ReplayService>();
 
 _ = host.StartAsync();
 
 // Runs until Stream Deck closes the plugin
 host.Services.GetRequiredService<PluginWindow>().Run();
+// A replay must not leave the aircraft held still
+host.Services.GetRequiredService<FlightStreamDeck.Logics.Replays.ReplayService>().GoLive();
 Log.CloseAndFlush();

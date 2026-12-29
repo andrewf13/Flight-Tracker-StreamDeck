@@ -47,7 +47,7 @@ public class SimEventManager : IEventRegistrar, IEventDispatcher
                         var sendId = flightConnector.RegisterToggleEvent(eventEnum, eventName);
                         if (sendId.HasValue)
                         {
-                            sendIDs.TryAdd(sendId.Value, eventName);
+                            sendIDs[sendId.Value] = eventName;
                             logger.LogInformation("Event {eventName} is registered to enum {eventEnum} with sendID {sendID}.", eventName, (int)eventEnum, sendId);
                             return (eventEnum, true);
                         }
@@ -79,12 +79,14 @@ public class SimEventManager : IEventRegistrar, IEventDispatcher
 
     public void ReInitializeEvents()
     {
+        // The sim counts from the start again, so an old number would point at the wrong event
+        sendIDs.Clear();
         foreach ((var eventName, var registration) in registeredEvents)
         {
             var sendId = flightConnector.RegisterToggleEvent(registration.eventEnum, eventName);
             if (sendId.HasValue)
             {
-                sendIDs.TryAdd(sendId.Value, eventName);
+                sendIDs[sendId.Value] = eventName;
                 logger.LogInformation("Event {eventName} is re-registered to enum {eventEnum} with sendID {sendID}.", eventName, (int)registration.eventEnum, sendId);
                 registeredEvents[eventName] = (registration.eventEnum, true);
             }

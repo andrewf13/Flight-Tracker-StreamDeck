@@ -69,6 +69,20 @@
       "UUID": "tech.flighttracker.streamdeck.plane"
     },
     {
+      "Icon": "Images/replayIcon",
+      "Name": "Replay",
+      "States": [
+        {
+          "Image": "Images/button",
+          "ShowTitle": false
+        }
+      ],
+      "SupportedInMultiActions": false,
+      "PropertyInspectorPath": "PropertyInspector/Replay.html",
+      "Tooltip": "Watch your takeoffs and landings again, from any angle, in the middle of a flight",
+      "UUID": "tech.flighttracker.streamdeck.replay"
+    },
+    {
       "Icon": "Images/phaseIcon",
       "Name": "Phase of flight",
       "States": [
@@ -614,7 +628,7 @@
   "Name": "Flight Tracker",
   "Icon": "Images/aircraft",
   "URL": "https://github.com/andrewf13/Flight-Tracker-StreamDeck",
-  "Version": "0.60",
+  "Version": "0.61",
   "OS": [
     {
       "Platform": "windows",

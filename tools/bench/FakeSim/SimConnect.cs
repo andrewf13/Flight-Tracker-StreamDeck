@@ -11,7 +11,9 @@ namespace Microsoft.FlightSimulator.SimConnect;
 
 public enum SIMCONNECT_TEXT_TYPE { PRINT_BLACK }
 [Flags] public enum SIMCONNECT_EVENT_FLAG { DEFAULT, GROUPID_IS_PRIORITY = 16 }
-public enum SIMCONNECT_DATATYPE { INVALID, INT32, INT64, FLOAT32, FLOAT64 }
+public enum SIMCONNECT_DATATYPE { INVALID, INT32, INT64, FLOAT32, FLOAT64, STRING32, STRING256, INITPOSITION }
+public enum SIMCONNECT_PERIOD { NEVER, ONCE, VISUAL_FRAME, SIM_FRAME, SECOND }
+[Flags] public enum SIMCONNECT_DATA_REQUEST_FLAG { DEFAULT, CHANGED, TAGGED }
 public enum SIMCONNECT_SIMOBJECT_TYPE { USER }
 public enum SIMCONNECT_DATA_SET_FLAG { DEFAULT }
 public enum SIMCONNECT_EXCEPTION { NONE, ERROR, SIZE_MISMATCH, UNRECOGNIZED_ID, UNOPENED, VERSION_MISMATCH, TOO_MANY_GROUPS, NAME_UNRECOGNIZED }
@@ -20,7 +22,11 @@ public class SIMCONNECT_RECV { }
 public class SIMCONNECT_RECV_OPEN : SIMCONNECT_RECV { public string szApplicationName = "Pretend Simulator"; public uint dwApplicationVersionMajor = 1, dwApplicationVersionMinor = 2, dwApplicationBuildMajor = 3; }
 public class SIMCONNECT_RECV_EXCEPTION : SIMCONNECT_RECV { public uint dwException, dwSendID; }
 public class SIMCONNECT_RECV_SYSTEM_STATE : SIMCONNECT_RECV { public uint dwRequestID; public string szString = ""; }
-public class SIMCONNECT_RECV_SIMOBJECT_DATA_BYTYPE : SIMCONNECT_RECV { public uint dwRequestID, dwDefineCount; public object[] dwData = []; }
+public class SIMCONNECT_RECV_SIMOBJECT_DATA : SIMCONNECT_RECV { public uint dwRequestID, dwDefineCount; public object[] dwData = []; }
+public class SIMCONNECT_RECV_SIMOBJECT_DATA_BYTYPE : SIMCONNECT_RECV_SIMOBJECT_DATA { }
+
+[StructLayout(LayoutKind.Sequential, Pack = 1)]
+public struct SIMCONNECT_DATA_INITPOSITION { public double Latitude, Longitude, Altitude, Pitch, Bank, Heading; public uint OnGround, Airspeed; }
 
 public class SimConnect : IDisposable
 {
@@ -34,6 +40,8 @@ public class SimConnect : IDisposable
     public delegate void RecvExceptionEventHandler(SimConnect sender, SIMCONNECT_RECV_EXCEPTION data);
     public delegate void RecvSystemStateEventHandler(SimConnect sender, SIMCONNECT_RECV_SYSTEM_STATE data);
     public delegate void RecvSimobjectDataBytypeEventHandler(SimConnect sender, SIMCONNECT_RECV_SIMOBJECT_DATA_BYTYPE data);
+    public delegate void RecvSimobjectDataEventHandler(SimConnect sender, SIMCONNECT_RECV_SIMOBJECT_DATA data);
+    public event RecvSimobjectDataEventHandler? OnRecvSimobjectData;
     public event RecvOpenEventHandler? OnRecvOpen;
     public event RecvQuitEventHandler? OnRecvQuit;
     public event RecvExceptionEventHandler? OnRecvException;
@@ -51,6 +59,7 @@ public class SimConnect : IDisposable
     private readonly Dictionary<string, double> state = new() { ["LIGHT NAV"] = 1, ["LIGHT STROBE"] = 1, ["ELECTRICAL MASTER BATTERY"] = 1, ["GENERAL ENG GENERATOR SWITCH:1"] = 1, ["FUEL TANK SELECTOR:1"] = 2, ["AUTOPILOT MASTER"] = 1 };
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private volatile bool open = true;
+    private Action? everyFrame;
 
     public SimConnect(string name, IntPtr hWnd, uint userEvent, WaitHandle? handle, uint config)
     {
@@ -63,6 +72,7 @@ public class SimConnect : IDisposable
                 var due = (frame + 1) * 1000 / 30 - clock.ElapsedMilliseconds;
                 if (due > 0) Thread.Sleep((int)due);
                 for (var n = toSim.Count; n > 0 && toSim.TryDequeue(out var work); n--) work();
+                everyFrame?.Invoke();
             }
         }) { IsBackground = true }.Start();
     }
@@ -79,6 +89,13 @@ public class SimConnect : IDisposable
     public void TransmitClientEvent(uint target, Enum id, uint data, Enum group, SIMCONNECT_EVENT_FLAG flags) => toSim.Enqueue(() =>
     {
         if (!events.TryGetValue(Convert.ToUInt32(id), out var name)) return;
+        if (name.StartsWith("FREEZE_") || name == "PAUSE_SET")
+        {
+            Console.WriteLine($"SIM {name} {data}");
+            // Let go, it flies by itself again
+            if (data == 0) foreach (var key in state.Keys.Where(o => o.StartsWith("PLANE ")).ToList()) state.Remove(key);
+            return;
+        }
         var variable = name switch
         {
             "LANDING_LIGHTS_TOGGLE" => "LIGHT LANDING", "TOGGLE_TAXI_LIGHTS" => "LIGHT TAXI", "TOGGLE_CABIN_LIGHTS" => "LIGHT CABIN",
@@ -107,32 +124,61 @@ public class SimConnect : IDisposable
 
     public void ClearDataDefinition(Enum id) => toSim.Enqueue(() => definitions.Remove(Convert.ToUInt32(id)));
 
-    public void RegisterDataDefineStruct<T>(Enum id) where T : struct => toSim.Enqueue(() => readers[Convert.ToUInt32(id)] = bytes => Unsafe.ReadUnaligned<T>(ref bytes[0]));
+    public void RegisterDataDefineStruct<T>(Enum id) where T : struct => toSim.Enqueue(() => readers[Convert.ToUInt32(id)] = bytes =>
+    {
+        var pin = GCHandle.Alloc(bytes, GCHandleType.Pinned);
+        try { return Marshal.PtrToStructure<T>(pin.AddrOfPinnedObject()); } finally { pin.Free(); }
+    });
 
     public void RequestDataOnSimObjectType(Enum request, Enum definition, uint radius, SIMCONNECT_SIMOBJECT_TYPE type)
     {
         Interlocked.Increment(ref Requests);
         toSim.Enqueue(() =>
         {
-            var key = Convert.ToUInt32(definition);
-            if (!definitions.TryGetValue(key, out var list)) return;
-            var bytes = new byte[2048];
-            var at = 0;
-            foreach (var (name, kind) in list)
-            {
-                var value = Read(name);
-                if (kind == SIMCONNECT_DATATYPE.INT32) { BitConverter.TryWriteBytes(bytes.AsSpan(at), (int)value); at += 4; }
-                else { BitConverter.TryWriteBytes(bytes.AsSpan(at), value); at += 8; }
-            }
-            var data = new SIMCONNECT_RECV_SIMOBJECT_DATA_BYTYPE { dwRequestID = Convert.ToUInt32(request), dwDefineCount = (uint)list.Count, dwData = [readers[key](bytes)] };
-            Send(() => OnRecvSimobjectDataBytype?.Invoke(this, data));
+            if (Answer(request, definition) is { } o) Send(() => OnRecvSimobjectDataBytype?.Invoke(this, new() { dwRequestID = o.dwRequestID, dwDefineCount = o.dwDefineCount, dwData = o.dwData }));
         });
+    }
+
+    public void RequestDataOnSimObject(Enum request, Enum definition, uint target, SIMCONNECT_PERIOD period, SIMCONNECT_DATA_REQUEST_FLAG flags, uint origin, uint interval, uint limit) =>
+        toSim.Enqueue(() => everyFrame = () =>
+        {
+            if (Answer(request, definition) is { } o) Send(() => OnRecvSimobjectData?.Invoke(this, o));
+        });
+
+    private SIMCONNECT_RECV_SIMOBJECT_DATA? Answer(Enum request, Enum definition)
+    {
+        var key = Convert.ToUInt32(definition);
+        if (!definitions.TryGetValue(key, out var list)) return null;
+        var bytes = new byte[2048];
+        var at = 0;
+        foreach (var (name, kind) in list)
+        {
+            if (kind is SIMCONNECT_DATATYPE.STRING32 or SIMCONNECT_DATATYPE.STRING256)
+            {
+                System.Text.Encoding.ASCII.GetBytes("Cessna 152").CopyTo(bytes, at);
+                at += kind == SIMCONNECT_DATATYPE.STRING32 ? 32 : 256;
+                continue;
+            }
+            var value = Read(name);
+            if (kind == SIMCONNECT_DATATYPE.INT32) { BitConverter.TryWriteBytes(bytes.AsSpan(at), (int)value); at += 4; }
+            else { BitConverter.TryWriteBytes(bytes.AsSpan(at), value); at += 8; }
+        }
+        return new() { dwRequestID = Convert.ToUInt32(request), dwDefineCount = (uint)list.Count, dwData = [readers[key](bytes)] };
     }
 
     public void SetDataOnSimObject(Enum definition, uint target, SIMCONNECT_DATA_SET_FLAG flags, object data)
     {
         var bytes = ToBytes(data);
-        toSim.Enqueue(() => state[definitions[Convert.ToUInt32(definition)][0].name] = BitConverter.ToDouble(bytes));
+        toSim.Enqueue(() =>
+        {
+            var at = 0;
+            foreach (var (name, kind) in definitions[Convert.ToUInt32(definition)])
+            {
+                if (kind != SIMCONNECT_DATATYPE.FLOAT64) continue;
+                state[name] = BitConverter.ToDouble(bytes, at);
+                at += 8;
+            }
+        });
     }
 
     private static byte[] ToBytes(object data)

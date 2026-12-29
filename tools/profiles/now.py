@@ -64,7 +64,7 @@ def now(found, i, back, use_ap=True):
         'Cruise': [R['GS'], fuel, *([ap['ap'], *hdg, nav] if ap else [R['HDG'], R['ALT'], down, up, R['IAS']]), power, pick('ITT', 'GPH', 'GPH 1', 'EGT 1', 'EGT') or R['G'], R['OAT'], p.RATE, RWY('Runway')],
         'Descent': [baro[1], R['VS'], *([approach or ap['ap'], ap.get('vs') or R['HDG'], *alt] if ap else [R['HDG'], R['ALT'], down, up, power]), gear, flaps, landing, RWY('Runway'), RWY('Distance')],
         'Final': [RWY('Distance'), RWY('Height'), *PARTS, gear, flaps, landing, ap.get('ap') or RWY('Wind'), R['IAS']],
-        'Landed': [taxi, strobe, pick('SPOILER', 'PITOT') or R['OAT'], R['GS'], RWY('Distance'), XPDR, pick('APU', 'APU ST') or R['HDG'], None if gear and gear['s'].get('Header') == 'GEAR' else gear, flaps, landing, park, COM2]}
+        'Landed': [taxi, strobe, pick('SPOILER', 'PITOT') or R['OAT'], R['GS'], RWY('Distance'), XPDR, pick('APU', 'APU ST') or R['HDG'], None if gear and gear['s'].get('Header') == 'GEAR' else gear, flaps, landing, park, REPLAY('Landing', 'Watch the landing', Header='REPLAY')]}
     for phase, keys in plan.items():
         assert len(keys) == 12, (i, phase, len(keys))
         spare = (k for k in SPARE if k not in keys)

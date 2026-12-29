@@ -33,6 +33,7 @@ def HOTKEY(label, icon, code, shift=False, ctrl=False):
     key = lambda **k: dict(dict(KeyCmd=False, KeyCtrl=False, KeyModifiers=0, KeyOption=False, KeyShift=False, NativeCode=146, QTKeyCode=33554431, VKeyCode=-1), **k)
     first = key(KeyShift=shift, KeyCtrl=ctrl, KeyModifiers=shift + 2 * ctrl, NativeCode=code, QTKeyCode=code, VKeyCode=code)
     return dict(kind='hotkey', uuid='com.elgato.streamdeck.system.hotkey', name='Hotkey', label=label, icon=icon, s=dict(Coalesce=True, Hotkeys=[first, key(), key(), key()]))
+def REPLAY(typ, head, **s): return dict(kind='replay', uuid=P+'replay', name='Replay', s=dict(Type=typ, **s), head=head)
 REPORT = dict(kind='report', uuid=P+'report', name='Report a problem', s={})
 HORIZON = dict(kind='horizon', uuid=P+'artificial.horizon', name='Horizon Button', s={}, demo=[-4, 8])
 WIND = dict(kind='wind', uuid=P+'wind.direction', name='Wind Button', s={}, demo=[230, 14])

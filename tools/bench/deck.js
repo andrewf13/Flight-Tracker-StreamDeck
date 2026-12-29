@@ -1,11 +1,11 @@
-// Plays the Stream Deck app and measures the plugin: node deck.js <Bench.dll> <dotnet> load|feel|flight (BENCH_FLIGHT=1)
+// Plays the Stream Deck app and measures the plugin: node deck.js <Bench.dll> <dotnet> load|feel|flight|replay (flight and replay need BENCH_FLIGHT=1)
 const { WebSocketServer } = require('ws'), { spawn } = require('child_process'), fs = require('fs'), path = require('path');
 const pages = JSON.parse(fs.readFileSync(path.join(__dirname, 'pages.json'))), port = 28200 + process.pid % 5000, sleep = ms => new Promise(r => setTimeout(r, ms));
 const info = { application: { font: 'Arial', language: 'en', platform: 'windows', platformVersion: '10.0', version: '6.9.0.0' }, plugin: { uuid: 'tech.flighttracker.streamdeck', version: '0' }, devicePixelRatio: 1,
   colors: {}, devices: [{ id: 'dev1', name: 'Stream Deck', size: { columns: 5, rows: 3 }, type: 0 }] };
 const child = spawn(process.argv[3] || 'dotnet', [process.argv[2], '-port', port, '-pluginUUID', 'bench', '-registerEvent', 'registerPlugin', '-info', JSON.stringify(info)], { stdio: ['ignore', 'pipe', 'inherit'] });
 let alloc = 0, requests = 0, ws, images = [];
-child.stdout.on('data', d => { for (const m of String(d).matchAll(/@(\d+) (\d+)/g)) [alloc, requests] = [+m[1], +m[2]]; });
+child.stdout.on('data', d => { for (const m of String(d).matchAll(/^SIM .*/gm)) console.log(m[0]); for (const m of String(d).matchAll(/@(\d+) (\d+)/g)) [alloc, requests] = [+m[1], +m[2]]; });
 child.on('exit', c => { if (c) { console.log('plugin exited', c); process.exit(1); } });
 const cpu = () => { const f = fs.readFileSync(`/proc/${child.pid}/stat`, 'utf8').split(') ')[1].split(' '); return (+f[11] + +f[12]) * 10; };
 const settings = {}, send = o => ws.send(JSON.stringify({ device: 'dev1', ...o }));
@@ -41,6 +41,20 @@ new WebSocketServer({ port }).on('connection', async socket => {
       if (s === 77) { press('tbm_now', 12, 'keyDown'); await until(93); const before = page[4]; press('tbm_now', 12, 'keyUp'); await until(94.5); console.log('held key kept the page still', changes.length, before !== page[4]); }
     }
     console.log('phase key redrawn at', changes.join(', '), 'seconds. Pages in', out);
+    report();
+  }
+  if (process.argv[4] === 'replay') {
+    // Saves half a minute of flying, plays it, and goes back
+    const R = 'tech.flighttracker.streamdeck.replay';
+    pages.replay = ['Save', 'Clips', 'Forward', 'Live', 'Time', 'Play'].map(Type => [R, { Type }]);
+    each('replay', 'willAppear');
+    await sleep(34000);
+    for (const [i, wait] of [[0, 500], [1, 0]]) { press('replay', i, 'keyDown'); press('replay', i, 'keyUp'); await sleep(wait); }
+    const before = [cpu(), performance.now()];
+    await sleep(8000);
+    const s = (performance.now() - before[1]) / 1000;
+    console.log(`playing: cpu ${((cpu() - before[0]) / s / 10).toFixed(1)}% of a core, key pictures ${images.filter(i => i[1] === 'replay4').length}`);
+    press('replay', 3, 'keyDown'); await sleep(1000);
     report();
   }
   if (process.argv[4] !== 'feel') for (const page of ['home', 'tbm_engine', 'tbm_lights', 'tbm_ap']) {

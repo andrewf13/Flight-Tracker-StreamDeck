@@ -8,6 +8,20 @@ public interface IFlightConnector
     event EventHandler<AircraftStatusUpdatedEventArgs> AircraftStatusUpdated;
     event EventHandler<ToggleValueUpdatedEventArgs> GenericValuesUpdated;
     event EventHandler<InvalidEventRegisteredEventArgs> InvalidEventRegistered;
+    event EventHandler Closed;
+
+    /// <summary>Every frame the sim draws, whether or not the aircraft moved</summary>
+    event EventHandler<Replays.ReplayFrame> Moved;
+
+    /// <summary>Whether a replay has the aircraft, so what it does isn't the pilot's flight</summary>
+    bool IsHeld { get; }
+
+    /// <summary>Stops the sim from flying the aircraft, so a replay can move it</summary>
+    bool HoldAircraft();
+    bool PlaceAircraft(Replays.ReplayFrame frame);
+
+    /// <summary>Lets the sim fly again from here. In the air it does so paused. Without a place, it only lets go.</summary>
+    bool ReleaseAircraft(Replays.ReplayFrame? frame);
 
     /// <summary>
     /// Readings received in the last few seconds, so a key can show them the moment it appears.

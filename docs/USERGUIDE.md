@@ -15,6 +15,7 @@ New to this? The [getting started page](https://andrewf13.github.io/Flight-Track
 - [NAV & COM](#nav--com)
 - [Runway](#runway)
 - [NOW](#now)
+- [Replay](#replay)
 - [Report a problem](#report-a-problem)
 - [Your own pictures](#your-own-pictures)
 - [When something isn't working](#when-something-isnt-working)
@@ -34,6 +35,8 @@ For a first flight, three keys do most of the work:
 If MY PLANE says OTHER, there are no pages for that aircraft yet. Quick start works in it anyway. Press REPORT to send us its name.
 
 To change aircraft, press FLIGHT, EXTRAS, then MY PLANE. Hold MY PLANE to go back to Quick start. The pages are for the 15-key Stream Deck. On other models the key shows a warning sign.
+
+Stream Deck keeps the copy it added, so a new version of the plugin doesn't change pages you already have. To get the new ones, delete that aircraft's profile in the Stream Deck app and press MY PLANE again.
 
 The pages are yours to change. If you'd like to keep an aircraft's page as the first thing you see, choose its profile in the Stream Deck app.
 
@@ -62,6 +65,7 @@ Drag these from the **Flight Tracker** group in the Stream Deck app.
 | NAV & COM | Radios, with a number pad. |
 | My plane | Opens the ready-made pages for the aircraft you're in. |
 | Runway | The runway ahead across five keys, with your distance, height and crosswind. |
+| Replay | Plays your last takeoff or landing. The dropdown has the rest of the player. |
 | Report a problem | Sends us the plugin's log, and gives you a code to scan. |
 | Horizon Button, Wind Button | Just what they say. |
 
@@ -77,12 +81,12 @@ Every field is optional. Leave out what you don't need.
 | Toggle event | What happens when you press the key. | `HEADING_BUG_SET` |
 | Toggle parameter | A number, or a variable to read, sent with the event. | `PLANE HEADING DEGREES MAGNETIC` |
 | Hold event, Hold parameter | The same, when you hold the key for a second. | |
-| Feedback value | Lights the key when this is on. | `LIGHT LANDING` |
+| Feedback value | Lights the key when this is on. | `AUTOPILOT HEADING LOCK` |
 | Display value | Shows this number. | `AUTOPILOT HEADING LOCK DIR` |
 | Unit & Decimals | Changes the unit or the number of decimals. | `psi`, `1` |
 | Icon | Automatic picks one from the event. You can choose another, or none. | |
 
-The example column makes a key that shows the heading bug and, when pressed, sets it to where you're pointing.
+The example column makes a key that shows the heading bug, lights up in heading mode and, when pressed, sets it to where you're pointing.
 
 **Feedback value** can compare. `FLAPS HANDLE INDEX==2` lights the key at the second flap setting. You can use `==`, `!=`, `>`, `<`, `>=` and `<=`, with a number or another variable on the right.
 
@@ -265,7 +269,7 @@ Every aircraft has a NOW page. Its keys change by themselves as the flight goes 
 | CRUISE | You've been level for 25 seconds | Heading, fuel, engine, sim rate |
 | DESCENT | You've been going down for 10 seconds | Altitude, approach, pressure, landing light |
 | FINAL | You're lined up and low enough to land | The runway, gear, flaps, speed |
-| LANDED | You touch down | Lights, transponder, parking brake |
+| LANDED | You touch down | Lights, transponder, parking brake, watch the landing |
 
 GEAR, FLAPS and LANDING stay in the same place whenever they're on the page. Nothing changes while you're holding a key, or for a moment after you let go.
 
@@ -277,7 +281,39 @@ It can guess wrong:
 - Taxiing along a runway counts as TAKEOFF.
 - At a strip the plugin doesn't know, FINAL won't start by itself, and TAKEOFF waits until you're doing 40 knots.
 
-These keys come with the aircraft pages and have no settings. If you installed your aircraft before version 0.58, download it again to get NOW.
+These keys come with the aircraft pages and have no settings.
+
+## Replay
+
+Watch your takeoffs and landings again, from any side, without leaving the flight. Open it from **EXTRAS**, then **REPLAY**. Once you've landed, there's a REPLAY key on the NOW page too. It goes straight to the landing.
+
+![The replay page during a landing](images/replay.png)
+
+There's nothing to start. The plugin remembers the last five minutes, and saves each takeoff and landing by itself.
+
+| Key | What it does |
+|---|---|
+| TAKEOFF, LANDING | Plays the last one. Press it again to go back to flying. LANDING shows how hard you touched down, in feet per minute. |
+| CLIPS | Goes through everything saved, newest first. |
+| SAVE 1 MIN | Something good just happened? This keeps the last minute. |
+| 5 SEC, PLAY | Back, pause and forward. |
+| SPEED | Normal, half, quarter and double. |
+| AUTO CAM | Changes the view every few seconds and slows down for the touchdown. It starts on. |
+| ANGLES, COCKPIT, WING | Pick the view yourself. ANGLES goes around the aircraft, one press at a time. This turns AUTO CAM off. |
+| GO LIVE | Goes back to flying. It's amber while a replay is on. |
+
+Your flight waits while you watch. If you were in the air, you come back at the same place and speed **with the sim paused**, so you can get your hands on the controls first. Unpause when you're ready.
+
+Good to know:
+
+- It moves your own aircraft through the recording. The time of day, weather and traffic are the ones you have now.
+- Flaps, gear and spoilers move. Rudder, ailerons and wheels don't.
+- **Watch replays while you're parked until you trust it.** Going back into the air can upset the autopilot in complex airliners.
+- Don't use it on VATSIM or in multiplayer. Other pilots would see your aircraft jump.
+- Clips last until you close the Stream Deck app. Each kind keeps the last 12.
+- To keep one as a video, play it and record with the Windows Game Bar (Win+Alt+R).
+
+The sim's own replay has no keys or events that a Stream Deck can reach, so this one is built into the plugin.
 
 ## Report a problem
 

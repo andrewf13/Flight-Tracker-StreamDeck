@@ -14,6 +14,7 @@ This is a fork of [nguyenquyhy/Flight-Tracker-StreamDeck](https://github.com/ngu
 - **One file to install.** All the pages come with the plugin. MY PLANE sees what you're flying and opens the right ones.
 - **The walk-around.** Covers, chocks and gear pins show amber until they're off. There are keys to walk around the aircraft too.
 - **Cameras.** Cockpit, outside, drone, pilot and copilot views, and zoom, one press each.
+- **Replay.** Every takeoff and landing is saved by itself. Press REPLAY to watch it from outside, with the touchdown in slow motion, then go back to flying.
 - **GSX and SayIntentions.AI pages**, if you have them.
 - **New keys.** More than 80 icons, chosen to be read at a glance.
 - **The runway across the middle row.** See how far out you are, whether you're lined up and how much runway is left.
@@ -74,7 +75,7 @@ deploy.bat
 - `tools/runways` packs the runway list from OurAirports.
 - `tools/bench` runs the plugin against a pretend simulator and measures it.
 - `report` is the website behind the REPORT key. [How it works](report/README.md).
-- To publish, push a tag such as `v0.60`. GitHub builds the plugin and makes a release.
+- To publish, push a tag such as `v0.61`. GitHub builds the plugin and makes a release.
 
 ## Licence and thanks
 

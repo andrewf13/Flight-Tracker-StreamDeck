@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 
 namespace FlightStreamDeck.SimConnectFSX;
 
-public class SimConnectFlightConnector : IFlightConnector
+public partial class SimConnectFlightConnector : IFlightConnector
 {
     public event EventHandler<AircraftStatusUpdatedEventArgs>? AircraftStatusUpdated;
     public event EventHandler<ToggleValueUpdatedEventArgs>? GenericValuesUpdated;
@@ -165,6 +165,7 @@ public class SimConnectFlightConnector : IFlightConnector
 
         RegisterFlightStatusDefinition(simconnect);
         RegisterAircraftDefinition(simconnect);
+        RegisterReplay(simconnect);
 
         simconnect.MapClientEventToSimEvent(EVENTS.AUTOPILOT_ON, "AUTOPILOT_ON");
         simconnect.MapClientEventToSimEvent(EVENTS.AUTOPILOT_OFF, "AUTOPILOT_OFF");
@@ -636,6 +637,7 @@ public class SimConnectFlightConnector : IFlightConnector
     {
         simName = $"{data.szApplicationName} {data.dwApplicationVersionMajor}.{data.dwApplicationVersionMinor}.{data.dwApplicationBuildMajor}";
         logger.LogInformation("Connected to Flight Simulator");
+        StartFollowing(sender);
 
         cts?.Cancel();
         cts = new CancellationTokenSource();

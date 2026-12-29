@@ -82,6 +82,12 @@ public class PhaseTracker
 
     private void OnMoved(object? sender, EventArgs e)
     {
+        if (flightConnector?.IsHeld == true)
+        {
+            // A replay is on. The flight is still in the phase it was.
+            lock (gate) last = DateTime.UtcNow;
+            return;
+        }
         if (runways?.Status is { } status) Update(status, runways.View, isRunning, DateTime.UtcNow);
     }
 

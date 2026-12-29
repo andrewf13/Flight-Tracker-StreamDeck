@@ -6,6 +6,20 @@ namespace FlightStreamDeck.Logics.Tests;
 [TestClass]
 public class LocalVariableEventTests
 {
+    [TestMethod]
+    public void AfterTheSimRestartsAnOldNumberDoesNotTurnOffAnotherEvent()
+    {
+        var connector = new Mock<IFlightConnector>();
+        var number = 1u;
+        connector.Setup(o => o.RegisterToggleEvent(It.IsAny<System.Enum>(), It.IsAny<string>())).Returns(() => number++);
+        var manager = new SimEventManager(new LoggerFactory().CreateLogger<SimEventManager>(), connector.Object);
+        manager.RegisterEvent("PARKING_BRAKES");
+        number = 100;
+        manager.ReInitializeEvents();
+        connector.Raise(o => o.InvalidEventRegistered += null, connector.Object, new InvalidEventRegisteredEventArgs(1));
+        Assert.IsTrue(manager.Trigger("PARKING_BRAKES"));
+    }
+
     [DataTestMethod]
     [DataRow("L:SW", 0, 1)]
     [DataRow("L:SW", 1, 0)]

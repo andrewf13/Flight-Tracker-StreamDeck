@@ -17,7 +17,7 @@ number, labels, out = {}, [], []
 def word(k):
     if k is None: return ''
     s = k.get('s', {})
-    text = k.get('phase') or k.get('label') or s.get('Header') or s.get('Type') or k['name']
+    text = k.get('phase') or k.get('label') or k.get('head') or s.get('Header') or s.get('Type') or k['name']
     return text + {'increase': ' plus', 'decrease': ' minus'}.get(k.get('uuid', '').split('.')[-1], '')
 
 

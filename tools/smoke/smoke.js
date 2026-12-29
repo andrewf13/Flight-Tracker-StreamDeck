@@ -15,6 +15,7 @@ const keys = {
   report: [P + 'report', {}],
   phase: [P + 'phase', {}],
   plane: [P + 'plane', {}],
+  replay: [P + 'replay', { Type: 'Landing' }],
   now: [P + 'now', { Keys: { Parked: { UUID: P + 'generic.navcom', Settings: { Type: 'XPDR' } } } }],
   seven: [P + 'number.7', {}],
 };

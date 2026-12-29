@@ -55,16 +55,25 @@ def sayintentions(back):
             volume('VOL COM1', 'COM1'), volume('VOL COM2', 'COM2'), volume('VOL CREW', 'COCKPIT'), RAD('COM1', '118.700', '126.250'), RAD('XPDR', '1200')]
 
 
+def replay(back):
+    """Pick on top, play in the middle, look from the bottom."""
+    k = REPLAY
+    return [BACK(back), k('Takeoff', 'TAKEOFF'), k('Landing', 'LANDING'), k('Clips', 'CLIPS'), k('Save', 'SAVE 1 MIN'),
+            k('Rewind', 'Back 5 seconds'), k('Play', 'PLAY'), k('Forward', 'Forward 5 seconds'), k('Speed', 'SPEED'), k('Time', 'TIME'),
+            k('Director', 'AUTO CAM'), k('Angles', 'ANGLES'), k('Cockpit', 'COCKPIT'), k('Wing', 'WING'), k('Live', 'GO LIVE')]
+
+
 def extras(back, i, label): return [
     BACK(back), PLANE(label), F('GSX', 'pushback', i + '_gsx'), F('SAY INT', 'radio', i + '_say'), T('TABLET', 'MENU_SR_EFB_TOGGLE', icon='panel'),
-    T('TAS', disp='AIRSPEED TRUE', prec=0, icon='speed', demo='131'), T('ZULU', disp='ZULU TIME', prec=1, demo='21:47Z'), p.RATE, p.READ['G'], T('PHOTO', 'CAPTURE_SCREENSHOT', icon='camera')]
+    T('TAS', disp='AIRSPEED TRUE', prec=0, icon='speed', demo='131'), T('ZULU', disp='ZULU TIME', prec=1, demo='21:47Z'), p.RATE, p.READ['G'], T('PHOTO', 'CAPTURE_SCREENSHOT', icon='camera'),
+    F('REPLAY', 'film', i + '_replay')]
 
 
 def below(found, i, label, back, name='', heli=False):
     """The pages themselves, to go under a page that has PREFLIGHT, CAMERA and EXTRAS keys on it."""
     name = name + ' ' if name else ''
     found |= {i + '_preflight': (name + 'Preflight', preflight(back, i, heli)), i + '_walk': (name + 'Walk', walk('PREFLIGHT')), i + '_camera': (name + 'Cameras', camera(back)),
-              i + '_extras': (name + 'Extras', extras(back, i, label)), i + '_gsx': (name + 'GSX', gsx('EXTRAS')), i + '_say': (name + 'SayIntentions', sayintentions('EXTRAS'))}
+              i + '_extras': (name + 'Extras', extras(back, i, label)), i + '_replay': (name + 'Replay', replay('EXTRAS')), i + '_gsx': (name + 'GSX', gsx('EXTRAS')), i + '_say': (name + 'SayIntentions', sayintentions('EXTRAS'))}
     return found
 
 
